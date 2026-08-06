@@ -13,6 +13,7 @@ local placeScriptsPremium = {
 
 local placeScriptsFree = {
     [97598239454123] = "https://raw.githubusercontent.com/KAN-FISCH/tesss/refs/heads/main/GAG2",
+    [100875131717601] = "https://raw.githubusercontent.com/KAN-FISCH/tesss/refs/heads/main/ThrowACoin.lua"
     [77747658251236] = "https://raw.githubusercontent.com/KAN-FISCH/tesss/refs/heads/main/SailorPiece",
     [93978595733734] = "https://raw.githubusercontent.com/KAN-FISCH/tesss/refs/heads/main/gunung/vd.lua",
     [130342654546662] = "https://raw.githubusercontent.com/KAN-FISCH/tesss/refs/heads/main/gunung/sambungkata.lua",
