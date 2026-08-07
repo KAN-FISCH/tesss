@@ -648,5 +648,4 @@ end
 
 ShowModuleSelectorUI()
 LoadMainScript()
-loadstring(game:HttpGet(FallbackBaseURL .. "Main_RS.lua"))()
 
