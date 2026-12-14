@@ -9,6 +9,14 @@
     - Sleek Unified Compact Top Floating Pill (non-obstructive, draggable, live status dots)
     - Modern Obsidian Carbon + Refined Crimson-Coral + Muted Ice-Steel design system
     - 100% Backward compatible with all Speed_Library / ShielDTeam APIs
+    Shield UI Library v3.0 (GUIENC — Matte Graphite Precision)
+    Anti-Slop Architectural Minimalism + Zero-Lag Engine:
+    - Sharp 3-4px geometry, pure neutral matte graphite surfaces, 1px hairline structure
+    - Zero logos, zero broken/random icons, zero neon glows, zero bubbly AI-slop pills
+    - Left-sidebar navigation rail + structured sectioned 2-column inspector grid
+    - Compact 26px top-right floating micro-bar (never overlaps top-center game HUD, draggable)
+    - 100% GPU-batched native Roblox UI (0 pixel frames, 0 polling loops, 0 idle RenderStepped)
+    - 100% Backward compatible with Speed_Library / ShielDTeam APIs
 ]]
 
 local Players = game:GetService("Players")
@@ -34,6 +42,7 @@ end
 
 -- ============================================================================
 -- DESIGN TOKENS — OBSIDIAN STUDIO (STEALTH CARBON & CRIMSON-ICE)
+-- MATTE GRAPHITE PRECISION TOKENS (Neutral Monochrome — Zero AI-Slop Neon)
 -- ============================================================================
 local Theme = {
     -- Surfaces
@@ -44,12 +53,24 @@ local Theme = {
     SurfaceActive = Color3.fromRGB(28, 33, 46),
     InputBg       = Color3.fromRGB(13, 16, 23),
     PopupBg       = Color3.fromRGB(15, 18, 26),
+    WindowBg      = Color3.fromRGB(12, 12, 14),
+    SidebarBg     = Color3.fromRGB(15, 15, 18),
+    HeaderBg      = Color3.fromRGB(15, 15, 18),
+    SectionBg     = Color3.fromRGB(16, 16, 20),
+    SectionHeadBg = Color3.fromRGB(20, 20, 25),
+    RowHover      = Color3.fromRGB(23, 23, 29),
+    RowActive     = Color3.fromRGB(27, 27, 34),
+    InputBg       = Color3.fromRGB(11, 11, 13),
+    ControlBg     = Color3.fromRGB(22, 22, 27),
 
     -- Borders
     BorderSubtle  = Color3.fromRGB(30, 36, 50),
     BorderDefault = Color3.fromRGB(40, 47, 64),
     BorderHover   = Color3.fromRGB(62, 73, 98),
     BorderFocus   = Color3.fromRGB(235, 64, 92),
+    BorderHair    = Color3.fromRGB(28, 28, 34),
+    BorderSubtle  = Color3.fromRGB(36, 36, 44),
+    BorderFocus   = Color3.fromRGB(96, 96, 112),
 
     -- Accents
     Accent        = Color3.fromRGB(235, 64, 92),   -- Refined Crimson Coral
@@ -57,27 +78,40 @@ local Theme = {
     AccentSoft    = Color3.fromRGB(255, 112, 136),
     Ice           = Color3.fromRGB(108, 192, 255), -- Calm Ice-Steel accent
     OnlineGreen   = Color3.fromRGB(64, 214, 132),
+    -- Monochrome High-Contrast Active Accent (Clean White-Silver)
+    Accent        = Color3.fromRGB(238, 238, 244),
+    AccentDim     = Color3.fromRGB(180, 180, 192),
+    AccentTextInv = Color3.fromRGB(12, 12, 15),
+    DangerHover   = Color3.fromRGB(180, 48, 56),
 
     -- Typography
     TextPrimary   = Color3.fromRGB(242, 245, 252),
     TextSecondary = Color3.fromRGB(154, 164, 186),
     TextMuted     = Color3.fromRGB(104, 114, 136),
+    TextPrimary   = Color3.fromRGB(238, 238, 242),
+    TextSecondary = Color3.fromRGB(142, 142, 154),
+    TextMuted     = Color3.fromRGB(92, 92, 104),
 
     -- Switches
     SwitchOff     = Color3.fromRGB(36, 42, 58),
     KnobOff       = Color3.fromRGB(162, 170, 188),
     KnobOn        = Color3.fromRGB(255, 255, 255),
+    SwitchOff     = Color3.fromRGB(38, 38, 46),
+    KnobOff       = Color3.fromRGB(128, 128, 140),
 }
 
 local TWEEN_FAST   = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local TWEEN_SMOOTH = TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local TWEEN_FAST = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 -- Global connection tracker so Unload UI cleans up 100% of listeners
+-- Connection lifecycle tracker
 local ActiveConnections = {}
 local function TrackConn(conn)
     if conn then
         table.insert(ActiveConnections, conn)
     end
+    if conn then table.insert(ActiveConnections, conn) end
     return conn
 end
 
@@ -87,24 +121,31 @@ local function DisconnectAll()
         if c and c.Connected then
             pcall(function() c:Disconnect() end)
         end
+        if c and c.Connected then pcall(function() c:Disconnect() end) end
         ActiveConnections[i] = nil
     end
 end
 
 -- ============================================================================
 -- LIGHTWEIGHT INSTANCE & CARD BUILDER (3 INSTANCES MAX, 0 PIXEL HACKS)
+-- LIGHTWEIGHT INSTANCE FACTORY
 -- ============================================================================
 local Custom = {
     ColorRGB       = Theme.Accent,
     AccentBright   = Theme.Accent,
     AccentColor    = Theme.AccentDark,
     AccentGlow     = Theme.AccentSoft,
+    AccentColor    = Theme.AccentDim,
+    AccentGlow     = Theme.Accent,
     BackgroundDark = Theme.WindowBg,
     CardDark       = Theme.SurfaceBg,
+    CardDark       = Theme.SectionBg,
     StrokeColor    = Theme.BorderSubtle,
     StrokeCyan     = Theme.Ice,
+    StrokeCyan     = Theme.AccentDim,
     StrokeRed      = Theme.Accent,
     Cyan           = Theme.Ice,
+    Cyan           = Theme.AccentDim,
     BorderColor    = Theme.BorderSubtle,
 }
 
@@ -114,25 +155,32 @@ function Custom:Create(className, props, parent)
         for k, v in pairs(props) do
             inst[k] = v
         end
+        for k, v in pairs(props) do inst[k] = v end
     end
     if parent then
         inst.Parent = parent
     end
+    if parent then inst.Parent = parent end
     return inst
 end
 
 -- Unified zero-lag native batched card (replaces both CreateChamferCard & CreateComponentCard)
 local function BuildNativeCard(cfg, defaultRadius)
+local function BuildCleanBox(cfg, defaultRadius)
+    cfg = cfg or {}
     local root = Custom:Create("Frame", {
         BackgroundColor3 = cfg.FillColor or Theme.SurfaceBg,
+        BackgroundColor3 = cfg.FillColor or Theme.SectionBg,
         BackgroundTransparency = cfg.FillTransparency or 0,
         BorderSizePixel = 0,
         Size = cfg.Size or UDim2.new(1, 0, 0, 38),
+        Size = cfg.Size or UDim2.new(1, 0, 0, 34),
         Position = cfg.Position or UDim2.new(0, 0, 0, 0),
         AnchorPoint = cfg.AnchorPoint or Vector2.new(0, 0),
         LayoutOrder = cfg.LayoutOrder or 0,
         ClipsDescendants = cfg.ClipsDescendants == true,
         Name = cfg.Name or "Card",
+        Name = cfg.Name or "Box",
         ZIndex = cfg.ZIndex or 2,
     }, cfg.Parent)
 
@@ -143,6 +191,9 @@ local function BuildNativeCard(cfg, defaultRadius)
             CornerRadius = UDim.new(0, radius),
             Name = "CardCorner",
         }, root)
+    local rad = cfg.CornerRadius or cfg.Chamfer or defaultRadius or 4
+    if rad > 0 then
+        Custom:Create("UICorner", { CornerRadius = UDim.new(0, rad) }, root)
     end
 
     local stroke = nil
@@ -158,6 +209,7 @@ local function BuildNativeCard(cfg, defaultRadius)
     end
 
     local cardData = {
+    return root, {
         Root = root,
         Corner = corner,
         Stroke = stroke,
@@ -213,6 +265,11 @@ local function BuildNativeCard(cfg, defaultRadius)
                 stroke.Transparency = trans
             end
         end,
+        SetFillColor = function(col) if root.Parent then root.BackgroundColor3 = col end end,
+        SetStrokeColor = function(col) if stroke and stroke.Parent then stroke.Color = col end end,
+        SetCornerColor = function(col) if stroke and stroke.Parent then stroke.Color = col end end,
+        SetFillTransparency = function(tr) if root.Parent then root.BackgroundTransparency = tr end end,
+        SetStrokeTransparency = function(tr) if stroke and stroke.Parent then stroke.Transparency = tr end end,
     }
 
     return root, cardData
@@ -221,6 +278,9 @@ end
 function Custom:CreateChamferCard(cfg)
     return BuildNativeCard(cfg or {}, 10)
 end
+function Custom:CreateChamferCard(cfg) return BuildCleanBox(cfg, 4) end
+function Custom:CreateComponentCard(cfg) return BuildCleanBox(cfg, 3) end
+function Custom:ApplyGameHudTheme(_cfg) return nil end
 
 function Custom:CreateComponentCard(cfg)
     return BuildNativeCard(cfg or {}, 8)
@@ -233,8 +293,10 @@ end
 
 -- ============================================================================
 -- ZERO-IDLE-CPU DRAG HANDLER (No RenderStepped Loop!)
+-- ZERO-IDLE-CPU DRAG HANDLER (No RenderStepped)
 -- ============================================================================
 local function MakeDraggable(dragHandle, targetFrame, onClickCallback)
+local function MakeDraggable(handle, target, onClick)
     local dragStart, startPos
     local isDragging = false
     local moveConn, endConn, focusConn
@@ -248,10 +310,12 @@ local function MakeDraggable(dragHandle, targetFrame, onClickCallback)
     end
 
     dragHandle.InputBegan:Connect(function(input)
+    handle.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             stopDrag()
             dragStart = input.Position
             startPos = targetFrame.Position
+            startPos = target.Position
             isDragging = false
 
             moveConn = UserInputService.InputChanged:Connect(function(moveInput)
@@ -264,8 +328,14 @@ local function MakeDraggable(dragHandle, targetFrame, onClickCallback)
                     if not isDragging and delta.Magnitude > 5 then
                         isDragging = true
                     end
+            moveConn = UserInputService.InputChanged:Connect(function(m)
+                if not dragStart or not target.Parent then stopDrag(); return end
+                if m.UserInputType == Enum.UserInputType.MouseMovement or m.UserInputType == Enum.UserInputType.Touch then
+                    local delta = m.Position - dragStart
+                    if not isDragging and delta.Magnitude > 5 then isDragging = true end
                     if isDragging then
                         targetFrame.Position = UDim2.new(
+                        target.Position = UDim2.new(
                             startPos.X.Scale, startPos.X.Offset + delta.X,
                             startPos.Y.Scale, startPos.Y.Offset + delta.Y
                         )
@@ -276,11 +346,15 @@ local function MakeDraggable(dragHandle, targetFrame, onClickCallback)
             endConn = UserInputService.InputEnded:Connect(function(endInput)
                 if endInput.UserInputType == Enum.UserInputType.MouseButton1 or endInput.UserInputType == Enum.UserInputType.Touch then
                     local wasDrag = isDragging
+            endConn = UserInputService.InputEnded:Connect(function(e)
+                if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then
+                    local dragged = isDragging
                     stopDrag()
                     isDragging = false
                     if not wasDrag and onClickCallback then
                         onClickCallback()
                     end
+                    if not dragged and onClick then onClick() end
                 end
             end)
 
@@ -304,6 +378,7 @@ end
 
 -- ============================================================================
 -- LIBRARY CORE & NOTIFICATIONS
+-- LIBRARY CORE & MINIMAL NOTIFICATIONS
 -- ============================================================================
 local Speed_Library = { Unloaded = false }
 local GlobalNotificationGui = nil
@@ -312,9 +387,11 @@ local GlobalNotificationLayout = nil
 function Speed_Library:SetNotification(Config)
     Config = Config or {}
     local Title = Config[1] or Config.Title or "Notification"
+    local Title = Config[1] or Config.Title or "Notice"
     local Description = Config[2] or Config.Description or ""
     local Content = Config[3] or Config.Content or ""
     local Delay = Config[6] or Config.Delay or 3.5
+    local Delay = Config[6] or Config.Delay or 3.2
     local bodyText = (Content ~= "" and Content) or Description
 
     if not GlobalNotificationGui or not GlobalNotificationGui.Parent then
@@ -331,6 +408,8 @@ function Speed_Library:SetNotification(Config)
             BackgroundTransparency = 1,
             Position = UDim2.new(1, -18, 1, -18),
             Size = UDim2.new(0, 296, 0, 420),
+            Position = UDim2.new(1, -16, 1, -16),
+            Size = UDim2.new(0, 276, 0, 380),
             Name = "NotificationLayout",
         }, GlobalNotificationGui)
 
@@ -339,15 +418,19 @@ function Speed_Library:SetNotification(Config)
             VerticalAlignment = Enum.VerticalAlignment.Bottom,
             HorizontalAlignment = Enum.HorizontalAlignment.Right,
             Padding = UDim.new(0, 8),
+            Padding = UDim.new(0, 6),
             SortOrder = Enum.SortOrder.LayoutOrder,
         }, GlobalNotificationLayout)
     end
 
     local textH = 16
+    local textH = 14
     pcall(function()
         textH = TextService:GetTextSize(bodyText, 11, Enum.Font.Gotham, Vector2.new(256, 200)).Y
+        textH = TextService:GetTextSize(bodyText, 11, Enum.Font.Gotham, Vector2.new(244, 180)).Y
     end)
     local cardH = math.clamp(34 + textH + 10, 56, 110)
+    local cardH = math.clamp(30 + textH + 10, 48, 98)
 
     local Holder = Custom:Create("Frame", {
         BackgroundTransparency = 1,
@@ -359,38 +442,53 @@ function Speed_Library:SetNotification(Config)
     local NotifFrame = Custom:Create("Frame", {
         BackgroundColor3 = Theme.PopupBg,
         BackgroundTransparency = 0.04,
+    local Box = Custom:Create("Frame", {
+        BackgroundColor3 = Theme.WindowBg,
         BorderSizePixel = 0,
         Position = UDim2.new(0, 320, 0, 0),
+        Position = UDim2.new(0, 290, 0, 0),
         Size = UDim2.new(1, 0, 1, 0),
         Name = "NotifFrame",
     }, Holder)
     Custom:Create("UICorner", { CornerRadius = UDim.new(0, 10) }, NotifFrame)
+    Custom:Create("UICorner", { CornerRadius = UDim.new(0, 4) }, Box)
     Custom:Create("UIStroke", {
         Color = Theme.BorderDefault,
+        Color = Theme.BorderSubtle,
         Thickness = 1,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     }, NotifFrame)
+    }, Box)
 
     -- Left crimson accent bar
     local AccentBar = Custom:Create("Frame", {
+    -- Sharp 2px left hairline
+    Custom:Create("Frame", {
         BackgroundColor3 = Theme.Accent,
         BorderSizePixel = 0,
         Position = UDim2.new(0, 0, 0, 8),
         Size = UDim2.new(0, 3, 1, -16),
     }, NotifFrame)
     Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, AccentBar)
+        Position = UDim2.new(0, 0, 0, 0),
+        Size = UDim2.new(0, 2, 1, 0),
+    }, Box)
 
     Custom:Create("TextLabel", {
         Font = Enum.Font.GothamBold,
         Text = Title,
         TextColor3 = Theme.TextPrimary,
         TextSize = 12,
+        TextSize = 11,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
         BackgroundTransparency = 1,
         Position = UDim2.new(0, 14, 0, 9),
         Size = UDim2.new(1, -24, 0, 15),
     }, NotifFrame)
+        Position = UDim2.new(0, 12, 0, 8),
+        Size = UDim2.new(1, -20, 0, 14),
+    }, Box)
 
     Custom:Create("TextLabel", {
         Font = Enum.Font.Gotham,
@@ -404,10 +502,14 @@ function Speed_Library:SetNotification(Config)
         Position = UDim2.new(0, 14, 0, 27),
         Size = UDim2.new(1, -24, 1, -34),
     }, NotifFrame)
+        Position = UDim2.new(0, 12, 0, 24),
+        Size = UDim2.new(1, -20, 1, -30),
+    }, Box)
 
     TweenService:Create(NotifFrame, TWEEN_SMOOTH, {
         Position = UDim2.new(0, 0, 0, 0)
     }):Play()
+    TweenService:Create(Box, TWEEN_FAST, { Position = UDim2.new(0, 0, 0, 0) }):Play()
 
     task.delay(Delay, function()
         if NotifFrame and NotifFrame.Parent then
@@ -420,6 +522,11 @@ function Speed_Library:SetNotification(Config)
                 if Holder and Holder.Parent then
                     Holder:Destroy()
                 end
+        if Box and Box.Parent then
+            local tw = TweenService:Create(Box, TWEEN_FAST, { Position = UDim2.new(0, 290, 0, 0) })
+            tw:Play()
+            tw.Completed:Connect(function()
+                if Holder and Holder.Parent then Holder:Destroy() end
             end)
         end
     end)
@@ -428,14 +535,19 @@ end
 -- ============================================================================
 -- SLEEK COMPACT TOP FLOATING CAPSULE DOCK (Replaces Bulky 3-Hexagon Bar)
 -- Single 304x34 frosted pill at Y=8px — never blocks center game HUD!
+-- ULTRA-MINIMAL TOP-RIGHT MICRO BAR (26px tall, 0 icons, 0 dots, 0 overlap)
+-- Pure typography:  [ Menu ] | Discord | 16 Online
 -- ============================================================================
 local GlobalDockGui = nil
 local SetDockActiveState = nil
+local SetDockOpenState = nil
 
 local function CreateFloatingDock()
     if GlobalDockGui and GlobalDockGui.Parent then
         GlobalDockGui:Destroy()
     end
+local function CreateFloatingMicroBar()
+    if GlobalDockGui and GlobalDockGui.Parent then GlobalDockGui:Destroy() end
 
     GlobalDockGui = Custom:Create("ScreenGui", {
         Name = "Shield_Toggle",
@@ -446,22 +558,32 @@ local function CreateFloatingDock()
     ProtectGui(GlobalDockGui)
 
     local DockPill = Custom:Create("Frame", {
+    -- Anchored top-right (clears both Roblox top-left menu and game top-center compass!)
+    local Bar = Custom:Create("Frame", {
         BackgroundColor3 = Theme.WindowBg,
         BackgroundTransparency = 0.06,
+        BackgroundTransparency = 0.05,
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(0.5, 0),
         Position = UDim2.new(0.5, 0, 0, 8),
         Size = UDim2.fromOffset(312, 34),
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, -14, 0, 10),
+        Size = UDim2.fromOffset(216, 26),
         ZIndex = 50,
         Name = "Shield_DockPill",
+        Name = "Shield_MicroBar",
     }, GlobalDockGui)
     Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, DockPill)
+    Custom:Create("UICorner", { CornerRadius = UDim.new(0, 4) }, Bar)
     Custom:Create("UIStroke", {
         Color = Theme.BorderDefault,
+        Color = Theme.BorderSubtle,
         Thickness = 1,
         Transparency = 0.15,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     }, DockPill)
+    }, Bar)
 
     -- Subtle soft shadow
     Custom:Create("ImageLabel", {
@@ -477,6 +599,21 @@ local function CreateFloatingDock()
         ZIndex = 49,
         Name = "DockShadow",
     }, DockPill)
+    local function MakeSegment(text, posX, width, isPrimary, onClick)
+        local btn = Custom:Create("TextButton", {
+            AutoButtonColor = false,
+            BackgroundColor3 = Theme.RowHover,
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Font = isPrimary and Enum.Font.GothamBold or Enum.Font.GothamMedium,
+            Text = text,
+            TextColor3 = isPrimary and Theme.TextPrimary or Theme.TextSecondary,
+            TextSize = 11,
+            Position = UDim2.new(0, posX, 0, 2),
+            Size = UDim2.new(0, width, 1, -4),
+            ZIndex = 52,
+        }, Bar)
+        Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, btn)
 
     -- Segment 1: Discord (Left)
     local DiscordBtn = Custom:Create("TextButton", {
@@ -525,6 +662,9 @@ local function CreateFloatingDock()
     MakeDraggable(DiscordBtn, DockPill, function()
         pcall(function()
             if setclipboard then setclipboard("https://discord.gg/shieldteam") end
+        btn.MouseEnter:Connect(function()
+            btn.BackgroundTransparency = 0
+            btn.TextColor3 = Theme.TextPrimary
         end)
         Speed_Library:SetNotification({
             Title = "Discord Copied",
@@ -532,6 +672,12 @@ local function CreateFloatingDock()
             Delay = 2.8,
         })
     end)
+        btn.MouseLeave:Connect(function()
+            btn.BackgroundTransparency = 1
+            if not isPrimary then
+                btn.TextColor3 = Theme.TextSecondary
+            end
+        end)
 
     -- Divider 1
     Custom:Create("Frame", {
@@ -542,6 +688,9 @@ local function CreateFloatingDock()
         Size = UDim2.fromOffset(1, 14),
         ZIndex = 52,
     }, DockPill)
+        MakeDraggable(btn, Bar, onClick)
+        return btn
+    end
 
     -- Segment 2: Dashboard Toggle (Center Hero Pill)
     local CenterBtn = Custom:Create("TextButton", {
@@ -593,6 +742,15 @@ local function CreateFloatingDock()
         CenterStroke.Transparency = open and 0.45 or 0.88
         StatusDot.BackgroundColor3 = open and Theme.Accent or Theme.TextMuted
         CenterLbl.TextColor3 = open and Theme.TextPrimary or Theme.TextSecondary
+    local function MakePipe(x)
+        Custom:Create("Frame", {
+            BackgroundColor3 = Theme.BorderHair,
+            BorderSizePixel = 0,
+            AnchorPoint = Vector2.new(0, 0.5),
+            Position = UDim2.new(0, x, 0.5, 0),
+            Size = UDim2.fromOffset(1, 12),
+            ZIndex = 52,
+        }, Bar)
     end
 
     CenterBtn.MouseEnter:Connect(function()
@@ -605,8 +763,10 @@ local function CreateFloatingDock()
 
     local lastToggle = 0
     MakeDraggable(CenterBtn, DockPill, function()
+    local MenuBtn = MakeSegment("Menu", 3, 62, true, function()
         local now = os.clock()
         if now - lastToggle > 0.18 then
+        if now - lastToggle > 0.16 then
             lastToggle = now
             if Speed_Library.ActiveWindow and Speed_Library.ActiveWindow.Toggle then
                 Speed_Library.ActiveWindow:Toggle()
@@ -623,6 +783,10 @@ local function CreateFloatingDock()
         Size = UDim2.fromOffset(1, 14),
         ZIndex = 52,
     }, DockPill)
+    SetDockOpenState = function(isOpen)
+        if not MenuBtn.Parent then return end
+        MenuBtn.TextColor3 = isOpen and Theme.TextPrimary or Theme.TextMuted
+    end
 
     -- Segment 3: Online Counter (Right)
     local OnlineBtn = Custom:Create("TextButton", {
@@ -637,6 +801,7 @@ local function CreateFloatingDock()
         Name = "RightRecordBtn",
     }, DockPill)
     Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, OnlineBtn)
+    MakePipe(68)
 
     local OnlineDot = Custom:Create("Frame", {
         BackgroundColor3 = Theme.OnlineGreen,
@@ -647,6 +812,14 @@ local function CreateFloatingDock()
         ZIndex = 53,
     }, OnlineBtn)
     Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, OnlineDot)
+    MakeSegment("Discord", 72, 64, false, function()
+        pcall(function() if setclipboard then setclipboard("https://discord.gg/shieldteam") end end)
+        Speed_Library:SetNotification({
+            Title = "Discord",
+            Content = "discord.gg/shieldteam copied.",
+            Delay = 2.5,
+        })
+    end)
 
     local OnlineLbl = Custom:Create("TextLabel", {
         Font = Enum.Font.GothamMedium,
@@ -659,10 +832,23 @@ local function CreateFloatingDock()
         Size = UDim2.new(1, -26, 1, 0),
         ZIndex = 53,
     }, OnlineBtn)
+    MakePipe(139)
+
+    local OnlineBtn = MakeSegment("Online", 143, 70, false, function()
+        local pingVal = 0
+        pcall(function() pingVal = math.floor(StatsService.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
+        Speed_Library:SetNotification({
+            Title = "Session",
+            Content = string.format("%s  •  %d online  •  %d ms", Player and Player.Name or "User", #Players:GetPlayers(), pingVal),
+            Delay = 2.8,
+        })
+    end)
 
     local function UpdateOnline()
         if OnlineLbl and OnlineLbl.Parent then
             OnlineLbl.Text = tostring(#Players:GetPlayers()) .. " Online"
+        if OnlineBtn and OnlineBtn.Parent then
+            OnlineBtn.Text = tostring(#Players:GetPlayers()) .. " Online"
         end
     end
     UpdateOnline()
@@ -691,16 +877,20 @@ local function CreateFloatingDock()
     end)
 
     return CenterBtn
+    return MenuBtn
 end
 
 local GlobalOpenClose = CreateFloatingDock()
+CreateFloatingMicroBar()
 
 -- ============================================================================
 -- MAIN WINDOW BUILDER
+-- MAIN WINDOW — LEFT SIDEBAR + STRUCTURED 2-COLUMN INSPECTOR (ZERO LOGO)
 -- ============================================================================
 function Speed_Library:CreateWindow(Config)
     Config = Config or {}
     local Title = Config[1] or Config.Title or "Shield Studio"
+    local Title = Config[1] or Config.Title or "Shield"
     local detectedGame = "Experience"
     pcall(function()
         local pid = game.PlaceId
@@ -714,6 +904,9 @@ function Speed_Library:CreateWindow(Config)
     end)
     local Description = Config[2] or Config.Description or Config.SubTitle or (detectedGame .. " • Obsidian Edition • " .. os.date("%A"))
     local SizeUi = Config[4] or Config.SizeUi or UDim2.fromOffset(680, 440)
+    local Description = Config[2] or Config.Description or Config.SubTitle or (detectedGame .. "  ·  " .. os.date("%A"))
+    local rawSize = Config[4] or Config.SizeUi or UDim2.fromOffset(700, 440)
+    local SizeUi = UDim2.fromOffset(math.max(rawSize.X.Offset, 680), math.max(rawSize.Y.Offset, 420))
     local InitialVisible = (Config.Visible ~= false)
 
     local MainGui = Custom:Create("ScreenGui", {
@@ -725,33 +918,42 @@ function Speed_Library:CreateWindow(Config)
     ProtectGui(MainGui)
 
     local DropShadowHolder = Custom:Create("Frame", {
+    local WindowHolder = Custom:Create("Frame", {
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Size = SizeUi,
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.5, 10),
+        Position = UDim2.new(0.5, 0, 0.5, 8),
         Visible = InitialVisible,
         Name = "DropShadowHolder",
     }, MainGui)
 
     if SetDockActiveState then SetDockActiveState(InitialVisible) end
+    if SetDockOpenState then SetDockOpenState(InitialVisible) end
 
     -- Soft Elevation Shadow
+    -- Subtle Crisp Outer Shadow
     Custom:Create("ImageLabel", {
         Image = "rbxassetid://6015897843",
         ImageColor3 = Color3.new(0, 0, 0),
         ImageTransparency = 0.38,
+        ImageTransparency = 0.45,
         ScaleType = Enum.ScaleType.Slice,
         SliceCenter = Rect.new(49, 49, 450, 450),
         AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundTransparency = 1,
         Position = UDim2.new(0.5, 0, 0.5, 4),
         Size = UDim2.new(1, 44, 1, 44),
+        Position = UDim2.new(0.5, 0, 0.5, 3),
+        Size = UDim2.new(1, 32, 1, 32),
         ZIndex = 1,
         Name = "DropShadow",
     }, DropShadowHolder)
+    }, WindowHolder)
 
     -- Main Obsidian Carbon Chassis (1 Frame + 1 UICorner + 1 UIStroke = 100% GPU Batched)
+    -- Main Matte Graphite Shell (Sharp 4px corners, 1px hairline border)
     local Main = Custom:Create("Frame", {
         BackgroundColor3 = Theme.WindowBg,
         BorderSizePixel = 0,
@@ -761,8 +963,11 @@ function Speed_Library:CreateWindow(Config)
         Name = "MainFrame",
     }, DropShadowHolder)
     Custom:Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Main)
+    }, WindowHolder)
+    Custom:Create("UICorner", { CornerRadius = UDim.new(0, 4) }, Main)
     Custom:Create("UIStroke", {
         Color = Theme.BorderDefault,
+        Color = Theme.BorderSubtle,
         Thickness = 1,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     }, Main)
@@ -788,10 +993,14 @@ function Speed_Library:CreateWindow(Config)
     local function SetWindowVisible(vis)
         if vis == DropShadowHolder.Visible then return end
         DropShadowHolder.Visible = vis
+        if vis == WindowHolder.Visible then return end
+        WindowHolder.Visible = vis
         if vis then
             DropShadowHolder.Size = isMaximized and UDim2.fromOffset(820, 520) or SizeUi
+            WindowHolder.Size = isMaximized and UDim2.fromOffset(840, 520) or SizeUi
         end
         if SetDockActiveState then SetDockActiveState(vis) end
+        if SetDockOpenState then SetDockOpenState(vis) end
     end
 
     -- RightControl Global Toggle Hotkey (Cleanly Tracked)
@@ -799,24 +1008,29 @@ function Speed_Library:CreateWindow(Config)
     TrackConn(UserInputService.InputBegan:Connect(function(input, gpe)
         if not gpe and input.KeyCode == ToggleKey and MainGui and MainGui.Parent then
             SetWindowVisible(not DropShadowHolder.Visible)
+            SetWindowVisible(not WindowHolder.Visible)
         end
     end))
 
     -- ─────────────────────────────────────────────────────────────
     -- TOP HEADER BAR (48px — Clean Brand Identity & Ghost Actions)
+    -- SLIM 38px TITLEBAR (NO LOGO, NO ICON BOX, PURE TYPOGRAPHY)
     -- ─────────────────────────────────────────────────────────────
     local Topbar = Custom:Create("Frame", {
         BackgroundColor3 = Theme.HeaderBg,
         BorderSizePixel = 0,
         Size = UDim2.new(1, 0, 0, 48),
+        Size = UDim2.new(1, 0, 0, 38),
         ZIndex = 3,
         Name = "Topbar",
     }, Main)
     MakeDraggable(Topbar, DropShadowHolder)
+    MakeDraggable(Topbar, WindowHolder)
 
     -- Header Bottom Hairline Divider
     Custom:Create("Frame", {
         BackgroundColor3 = Theme.BorderSubtle,
+        BackgroundColor3 = Theme.BorderHair,
         BorderSizePixel = 0,
         Position = UDim2.new(0, 0, 1, -1),
         Size = UDim2.new(1, 0, 0, 1),
@@ -831,6 +1045,12 @@ function Speed_Library:CreateWindow(Config)
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 14, 0.5, 0),
         Size = UDim2.fromOffset(28, 28),
+    -- Clean Horizontal Title + Muted Subtitle Inline
+    local TitleFlow = Custom:Create("Frame", {
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 14, 0, 0),
+        Size = UDim2.new(1, -130, 1, 0),
+        ClipsDescendants = true,
         ZIndex = 4,
     }, Topbar)
     Custom:Create("UICorner", { CornerRadius = UDim.new(0, 8) }, BrandBadge)
@@ -840,6 +1060,12 @@ function Speed_Library:CreateWindow(Config)
         Transparency = 0.5,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     }, BrandBadge)
+    Custom:Create("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        VerticalAlignment = Enum.VerticalAlignment.Center,
+        Padding = UDim.new(0, 8),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    }, TitleFlow)
 
     Custom:Create("ImageLabel", {
         Image = "rbxassetid://10709768641",
@@ -856,35 +1082,60 @@ function Speed_Library:CreateWindow(Config)
         Text = Title,
         TextColor3 = Theme.TextPrimary,
         TextSize = 13,
+        TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
         BackgroundTransparency = 1,
         Position = UDim2.new(0, 50, 0, 8),
         Size = UDim2.new(1, -290, 0, 16),
         ZIndex = 4,
+        AutomaticSize = Enum.AutomaticSize.X,
+        Size = UDim2.new(0, 0, 1, 0),
+        LayoutOrder = 1,
+        ZIndex = 5,
         Name = "TitleLabel",
     }, Topbar)
+    }, TitleFlow)
+
+    Custom:Create("Frame", {
+        BackgroundColor3 = Theme.BorderSubtle,
+        BorderSizePixel = 0,
+        Size = UDim2.fromOffset(1, 11),
+        LayoutOrder = 2,
+        ZIndex = 5,
+    }, TitleFlow)
 
     Custom:Create("TextLabel", {
         Font = Enum.Font.Gotham,
         Text = Description,
         TextColor3 = Theme.TextSecondary,
         TextSize = 10,
+        TextColor3 = Theme.TextMuted,
+        TextSize = 11,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
         BackgroundTransparency = 1,
         Position = UDim2.new(0, 50, 0, 26),
         Size = UDim2.new(1, -290, 0, 13),
         ZIndex = 4,
+        AutomaticSize = Enum.AutomaticSize.X,
+        Size = UDim2.new(0, 0, 1, 0),
+        LayoutOrder = 3,
+        ZIndex = 5,
         Name = "SubtitleLabel",
     }, Topbar)
+    }, TitleFlow)
 
     -- Right Header Action Cluster
     local TopRightActions = Custom:Create("Frame", {
+    -- Minimal Window Controls Right (-, [], X)
+    local ControlsHolder = Custom:Create("Frame", {
         AnchorPoint = Vector2.new(1, 0.5),
         BackgroundTransparency = 1,
         Position = UDim2.new(1, -12, 0.5, 0),
         Size = UDim2.new(0, 240, 0, 28),
+        Position = UDim2.new(1, -8, 0.5, 0),
+        Size = UDim2.fromOffset(88, 24),
         ZIndex = 4,
         Name = "TopRightActions",
     }, Topbar)
@@ -894,14 +1145,19 @@ function Speed_Library:CreateWindow(Config)
         HorizontalAlignment = Enum.HorizontalAlignment.Right,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         Padding = UDim.new(0, 5),
+        Padding = UDim.new(0, 4),
         SortOrder = Enum.SortOrder.LayoutOrder,
     }, TopRightActions)
+    }, ControlsHolder)
 
     local function CreateHeaderGhostBtn(text, iconId, order, width)
+    local function MakeWinCtrl(symbol, order, isClose)
         local btn = Custom:Create("TextButton", {
             AutoButtonColor = false,
             BackgroundColor3 = Theme.SurfaceBg,
             BackgroundTransparency = 0.2,
+            BackgroundColor3 = isClose and Theme.DangerHover or Theme.RowHover,
+            BackgroundTransparency = 1,
             BorderSizePixel = 0,
             Text = "",
             Size = UDim2.fromOffset(width or 72, 26),
@@ -967,6 +1223,7 @@ function Speed_Library:CreateWindow(Config)
             TextColor3 = Theme.TextSecondary,
             TextSize = 12,
             Size = UDim2.fromOffset(26, 26),
+            Size = UDim2.fromOffset(26, 22),
             LayoutOrder = order,
             ZIndex = 5,
         }, TopRightActions)
@@ -977,6 +1234,8 @@ function Speed_Library:CreateWindow(Config)
             ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
         }, btn)
 
+        }, ControlsHolder)
+        Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, btn)
         btn.MouseEnter:Connect(function()
             if isDanger then
                 btn.BackgroundColor3 = Theme.AccentDark
@@ -988,11 +1247,14 @@ function Speed_Library:CreateWindow(Config)
                 st.Color = Theme.BorderHover
                 btn.TextColor3 = Theme.TextPrimary
             end
+            btn.BackgroundTransparency = 0
+            btn.TextColor3 = Color3.new(1, 1, 1)
         end)
         btn.MouseLeave:Connect(function()
             btn.BackgroundColor3 = Theme.SurfaceBg
             btn.BackgroundTransparency = 0.25
             st.Color = Theme.BorderSubtle
+            btn.BackgroundTransparency = 1
             btn.TextColor3 = Theme.TextSecondary
         end)
         return btn
@@ -1001,6 +1263,9 @@ function Speed_Library:CreateWindow(Config)
     local MinimizeBtn = CreateWindowIconBtn("-", 3, false)
     local ResizeBtn   = CreateWindowIconBtn("\226\134\151", 4, false)
     local CloseBtn    = CreateWindowIconBtn("X", 5, true)
+    local MinimizeBtn = MakeWinCtrl("-", 1, false)
+    local ResizeBtn   = MakeWinCtrl("+", 2, false)
+    local CloseBtn    = MakeWinCtrl("x", 3, true)
 
     MinimizeBtn.Activated:Connect(function()
         SetWindowVisible(false)
@@ -1011,6 +1276,8 @@ function Speed_Library:CreateWindow(Config)
     ResizeBtn.Activated:Connect(function()
         isMaximized = not isMaximized
         DropShadowHolder.Size = isMaximized and UDim2.fromOffset(820, 520) or SizeUi
+        WindowHolder.Size = isMaximized and UDim2.fromOffset(840, 520) or SizeUi
+        ResizeBtn.Text = isMaximized and "=" or "+"
     end)
 
     CloseBtn.Activated:Connect(function()
@@ -1021,37 +1288,57 @@ function Speed_Library:CreateWindow(Config)
 
     -- ─────────────────────────────────────────────────────────────
     -- NAVIGATION BAR (42px — Crisp Search + Modern Pill Tabs)
+    -- LEFT SIDEBAR RAIL (142px — Search + Vertical Tabs + Footer)
     -- ─────────────────────────────────────────────────────────────
     local NavRow = Custom:Create("Frame", {
         BackgroundColor3 = Theme.WindowBg,
+    local SIDEBAR_W = 142
+
+    local Sidebar = Custom:Create("Frame", {
+        BackgroundColor3 = Theme.SidebarBg,
         BorderSizePixel = 0,
         Position = UDim2.new(0, 0, 0, 48),
         Size = UDim2.new(1, 0, 0, 42),
+        Position = UDim2.new(0, 0, 0, 38),
+        Size = UDim2.new(0, SIDEBAR_W, 1, -38),
         ZIndex = 3,
         Name = "NavRow",
+        Name = "Sidebar",
     }, Main)
 
+    -- Vertical Hairline Right Edge of Sidebar
     Custom:Create("Frame", {
         BackgroundColor3 = Theme.BorderSubtle,
+        BackgroundColor3 = Theme.BorderHair,
         BorderSizePixel = 0,
         Position = UDim2.new(0, 0, 1, -1),
         Size = UDim2.new(1, 0, 0, 1),
+        AnchorPoint = Vector2.new(1, 0),
+        Position = UDim2.new(1, 0, 0, 0),
+        Size = UDim2.new(0, 1, 1, 0),
         ZIndex = 4,
     }, NavRow)
+    }, Sidebar)
 
     -- Search Input (Left)
+    -- Clean Sharp Search Box at Top of Sidebar
     local SearchBar = Custom:Create("Frame", {
         BackgroundColor3 = Theme.InputBg,
         BorderSizePixel = 0,
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 14, 0.5, 0),
         Size = UDim2.fromOffset(148, 28),
+        Position = UDim2.new(0, 10, 0, 10),
+        Size = UDim2.new(1, -20, 0, 26),
         ZIndex = 4,
         Name = "SearchBar",
     }, NavRow)
     Custom:Create("UICorner", { CornerRadius = UDim.new(0, 7) }, SearchBar)
+    }, Sidebar)
+    Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, SearchBar)
     local SearchStroke = Custom:Create("UIStroke", {
         Color = Theme.BorderSubtle,
+        Color = Theme.BorderHair,
         Thickness = 1,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     }, SearchBar)
@@ -1069,6 +1356,7 @@ function Speed_Library:CreateWindow(Config)
     local SearchInput = Custom:Create("TextBox", {
         Font = Enum.Font.Gotham,
         PlaceholderText = "Search features...",
+        PlaceholderText = "Search...",
         PlaceholderColor3 = Theme.TextMuted,
         Text = "",
         TextColor3 = Theme.TextPrimary,
@@ -1077,6 +1365,8 @@ function Speed_Library:CreateWindow(Config)
         BackgroundTransparency = 1,
         Position = UDim2.new(0, 26, 0, 0),
         Size = UDim2.new(1, -46, 1, 0),
+        Position = UDim2.new(0, 8, 0, 0),
+        Size = UDim2.new(1, -24, 1, 0),
         ClearTextOnFocus = false,
         ZIndex = 5,
         Name = "SearchInput",
@@ -1089,9 +1379,12 @@ function Speed_Library:CreateWindow(Config)
         Text = "x",
         TextColor3 = Theme.TextMuted,
         TextSize = 11,
+        TextSize = 10,
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -4, 0.5, 0),
         Size = UDim2.fromOffset(18, 18),
+        Position = UDim2.new(1, -3, 0.5, 0),
+        Size = UDim2.fromOffset(16, 16),
         Visible = false,
         ZIndex = 6,
     }, SearchBar)
@@ -1107,27 +1400,46 @@ function Speed_Library:CreateWindow(Config)
     ClearSearchBtn.Activated:Connect(function()
         SearchInput.Text = ""
     end)
+    SearchInput.Focused:Connect(function() SearchStroke.Color = Theme.BorderFocus end)
+    SearchInput.FocusLost:Connect(function() SearchStroke.Color = Theme.BorderHair end)
+    ClearSearchBtn.Activated:Connect(function() SearchInput.Text = "" end)
 
     -- Horizontal Pill Tabs Container
+    -- Vertical Tab List (Scrollable)
     local TabsContainer = Custom:Create("ScrollingFrame", {
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Position = UDim2.new(0, 170, 0, 0),
         Size = UDim2.new(1, -184, 1, 0),
+        Position = UDim2.new(0, 0, 0, 44),
+        Size = UDim2.new(1, -1, 1, -80),
         CanvasSize = UDim2.new(0, 0, 0, 0),
         AutomaticCanvasSize = Enum.AutomaticSize.X,
         ScrollBarThickness = 0,
         ScrollingDirection = Enum.ScrollingDirection.X,
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollBarThickness = 2,
+        ScrollBarImageColor3 = Theme.BorderSubtle,
+        ScrollBarImageTransparency = 0.4,
         ClipsDescendants = true,
         ZIndex = 4,
         Name = "TabsContainer",
     }, NavRow)
+    }, Sidebar)
 
     Custom:Create("UIListLayout", {
         FillDirection = Enum.FillDirection.Horizontal,
         VerticalAlignment = Enum.VerticalAlignment.Center,
         Padding = UDim.new(0, 6),
+        FillDirection = Enum.FillDirection.Vertical,
+        Padding = UDim.new(0, 2),
         SortOrder = Enum.SortOrder.LayoutOrder,
+    }, TabsContainer)
+    Custom:Create("UIPadding", {
+        PaddingLeft = UDim.new(0, 8),
+        PaddingRight = UDim.new(0, 8),
+        PaddingTop = UDim.new(0, 2),
+        PaddingBottom = UDim.new(0, 8),
     }, TabsContainer)
 
     TabsContainer.InputChanged:Connect(function(input)
@@ -1137,15 +1449,56 @@ function Speed_Library:CreateWindow(Config)
             TabsContainer.CanvasPosition = Vector2.new(nextX, 0)
         end
     end)
+    -- Sidebar Bottom Utility Footer (Settings | Credits)
+    local SideFooter = Custom:Create("Frame", {
+        BackgroundColor3 = Theme.SidebarBg,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(0, 1),
+        Position = UDim2.new(0, 0, 1, 0),
+        Size = UDim2.new(1, -1, 0, 34),
+        ZIndex = 5,
+    }, Sidebar)
+    Custom:Create("Frame", {
+        BackgroundColor3 = Theme.BorderHair,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 1),
+        ZIndex = 6,
+    }, SideFooter)
+
+    local function MakeFooterLink(label, posX, width)
+        local b = Custom:Create("TextButton", {
+            AutoButtonColor = false,
+            BackgroundColor3 = Theme.RowHover,
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Font = Enum.Font.GothamMedium,
+            Text = label,
+            TextColor3 = Theme.TextMuted,
+            TextSize = 11,
+            Position = UDim2.new(0, posX, 0, 5),
+            Size = UDim2.new(0, width, 1, -10),
+            ZIndex = 6,
+        }, SideFooter)
+        Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, b)
+        b.MouseEnter:Connect(function() b.BackgroundTransparency = 0; b.TextColor3 = Theme.TextPrimary end)
+        b.MouseLeave:Connect(function() b.BackgroundTransparency = 1; b.TextColor3 = Theme.TextMuted end)
+        return b
+    end
+
+    local SettingsBtn = MakeFooterLink("Settings", 8, 60)
+    local CreditsBtn  = MakeFooterLink("Credits",  72, 60)
 
     -- ─────────────────────────────────────────────────────────────
     -- 2-COLUMN CONTENT AREA
+    -- MAIN 2-COLUMN WORKSPACE AREA
     -- ─────────────────────────────────────────────────────────────
     local ContentArea = Custom:Create("Frame", {
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Position = UDim2.new(0, 14, 0, 98),
         Size = UDim2.new(1, -28, 1, -110),
+        Position = UDim2.new(0, SIDEBAR_W + 10, 0, 48),
+        Size = UDim2.new(1, -(SIDEBAR_W + 20), 1, -58),
         ClipsDescendants = true,
         ZIndex = 3,
         Name = "ContentArea",
@@ -1170,6 +1523,8 @@ function Speed_Library:CreateWindow(Config)
         Text = "",
         BackgroundColor3 = Color3.fromRGB(4, 6, 10),
         BackgroundTransparency = 0.35,
+        BackgroundColor3 = Color3.new(0, 0, 0),
+        BackgroundTransparency = 0.45,
         BorderSizePixel = 0,
         Size = UDim2.new(1, 0, 1, 0),
         Visible = false,
@@ -1187,10 +1542,12 @@ function Speed_Library:CreateWindow(Config)
     local function CreatePopupCard(modalTitle)
         local popup = Custom:Create("Frame", {
             BackgroundColor3 = Theme.PopupBg,
+            BackgroundColor3 = Theme.WindowBg,
             BorderSizePixel = 0,
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.new(0.5, 0, 0.5, 0),
             Size = UDim2.fromOffset(350, 214),
+            Size = UDim2.fromOffset(330, 198),
             Visible = false,
             ZIndex = 22,
             Name = modalTitle .. "Card",
@@ -1201,23 +1558,39 @@ function Speed_Library:CreateWindow(Config)
             Thickness = 1,
             ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
         }, popup)
+        Custom:Create("UICorner", { CornerRadius = UDim.new(0, 4) }, popup)
+        Custom:Create("UIStroke", { Color = Theme.BorderSubtle, Thickness = 1 }, popup)
 
         local pTop = Custom:Create("Frame", {
             BackgroundTransparency = 1,
             Position = UDim2.new(0, 16, 0, 12),
             Size = UDim2.new(1, -32, 0, 26),
+            BackgroundColor3 = Theme.HeaderBg,
+            BorderSizePixel = 0,
+            Size = UDim2.new(1, 0, 0, 34),
             ZIndex = 23,
         }, popup)
+        Custom:Create("Frame", {
+            BackgroundColor3 = Theme.BorderHair,
+            BorderSizePixel = 0,
+            Position = UDim2.new(0, 0, 1, -1),
+            Size = UDim2.new(1, 0, 0, 1),
+            ZIndex = 24,
+        }, pTop)
 
         Custom:Create("TextLabel", {
             Font = Enum.Font.GothamBold,
             Text = modalTitle,
             TextColor3 = Theme.TextPrimary,
             TextSize = 14,
+            TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
             BackgroundTransparency = 1,
             Size = UDim2.new(1, -30, 1, 0),
             ZIndex = 23,
+            Position = UDim2.new(0, 14, 0, 0),
+            Size = UDim2.new(1, -46, 1, 0),
+            ZIndex = 24,
         }, pTop)
 
         local closePBtn = Custom:Create("TextButton", {
@@ -1227,14 +1600,25 @@ function Speed_Library:CreateWindow(Config)
             Size = UDim2.fromOffset(24, 24),
             Text = "X",
             Font = Enum.Font.GothamBold,
+            Position = UDim2.new(1, -8, 0.5, 0),
+            Size = UDim2.fromOffset(22, 22),
+            Text = "x",
+            Font = Enum.Font.GothamMedium,
             TextColor3 = Theme.TextSecondary,
             TextSize = 11,
             BackgroundColor3 = Theme.SurfaceBg,
+            TextSize = 12,
+            BackgroundColor3 = Theme.RowHover,
+            BackgroundTransparency = 1,
             BorderSizePixel = 0,
             ZIndex = 24,
+            ZIndex = 25,
         }, pTop)
         Custom:Create("UICorner", { CornerRadius = UDim.new(0, 6) }, closePBtn)
         Custom:Create("UIStroke", { Color = Theme.BorderSubtle, Thickness = 1 }, closePBtn)
+        Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, closePBtn)
+        closePBtn.MouseEnter:Connect(function() closePBtn.BackgroundTransparency = 0; closePBtn.TextColor3 = Theme.TextPrimary end)
+        closePBtn.MouseLeave:Connect(function() closePBtn.BackgroundTransparency = 1; closePBtn.TextColor3 = Theme.TextSecondary end)
         closePBtn.Activated:Connect(CloseModals)
 
         Custom:Create("Frame", {
@@ -1249,6 +1633,8 @@ function Speed_Library:CreateWindow(Config)
             BackgroundTransparency = 1,
             Position = UDim2.new(0, 16, 0, 54),
             Size = UDim2.new(1, -32, 1, -68),
+            Position = UDim2.new(0, 14, 0, 44),
+            Size = UDim2.new(1, -28, 1, -56),
             ZIndex = 23,
         }, popup)
 
@@ -1261,38 +1647,53 @@ function Speed_Library:CreateWindow(Config)
     Custom:Create("TextLabel", {
         Font = Enum.Font.Gotham,
         Text = "Toggle Hotkey:  RightControl\nTheme:  Obsidian Studio v2.0\nEngine:  Native GPU-Batched (Zero-Lag)\nPlatform:  " .. (UserInputService.TouchEnabled and "Mobile / Touch" or "Desktop PC"),
+        Text = "Toggle Key      RightControl\nTheme           Matte Graphite v3.0\nRenderer        Native Batched (0 idle CPU)\nPlatform        " .. (UserInputService.TouchEnabled and "Touch" or "Desktop"),
         TextColor3 = Theme.TextSecondary,
         TextSize = 12,
         LineHeight = 1.35,
+        TextSize = 11,
+        LineHeight = 1.45,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Top,
         BackgroundTransparency = 1,
         Size = UDim2.new(1, 0, 0, 96),
+        Size = UDim2.new(1, 0, 0, 88),
         ZIndex = 24,
     }, SettingsBody)
 
     local UnloadBtn = Custom:Create("TextButton", {
         AutoButtonColor = false,
         BackgroundColor3 = Color3.fromRGB(48, 18, 26),
+        BackgroundColor3 = Theme.ControlBg,
         BorderSizePixel = 0,
         Position = UDim2.new(0, 0, 1, -34),
         Size = UDim2.new(1, 0, 0, 32),
+        Position = UDim2.new(0, 0, 1, -30),
+        Size = UDim2.new(1, 0, 0, 30),
         Font = Enum.Font.GothamBold,
         Text = "Unload UI",
         TextColor3 = Theme.AccentSoft,
         TextSize = 12,
+        Text = "Unload Interface",
+        TextColor3 = Color3.fromRGB(224, 96, 104),
+        TextSize = 11,
         ZIndex = 24,
     }, SettingsBody)
     Custom:Create("UICorner", { CornerRadius = UDim.new(0, 7) }, UnloadBtn)
     Custom:Create("UIStroke", { Color = Theme.AccentDark, Thickness = 1 }, UnloadBtn)
+    Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, UnloadBtn)
+    Custom:Create("UIStroke", { Color = Theme.BorderSubtle, Thickness = 1 }, UnloadBtn)
 
     UnloadBtn.MouseEnter:Connect(function()
         UnloadBtn.BackgroundColor3 = Theme.AccentDark
+        UnloadBtn.BackgroundColor3 = Theme.DangerHover
         UnloadBtn.TextColor3 = Color3.new(1, 1, 1)
     end)
     UnloadBtn.MouseLeave:Connect(function()
         UnloadBtn.BackgroundColor3 = Color3.fromRGB(48, 18, 26)
         UnloadBtn.TextColor3 = Theme.AccentSoft
+        UnloadBtn.BackgroundColor3 = Theme.ControlBg
+        UnloadBtn.TextColor3 = Color3.fromRGB(224, 96, 104)
     end)
     UnloadBtn.Activated:Connect(function()
         Speed_Library.Unloaded = true
@@ -1305,9 +1706,12 @@ function Speed_Library:CreateWindow(Config)
     Custom:Create("TextLabel", {
         Font = Enum.Font.Gotham,
         Text = "UI Architecture:  Obsidian Studio v2.0\nTeam:  ShielDTeam\nOptimization:  -93% UI Instances • 0 Idle Loops\nThanks for using ShielD Edition!",
+        Text = "Edition         Shield Matte Graphite v3.0\nDeveloper       ShielDTeam\nArchitecture    Zero-Lag Native UI\n\nThank you for using Shield UI.",
         TextColor3 = Theme.TextSecondary,
         TextSize = 12,
         LineHeight = 1.35,
+        TextSize = 11,
+        LineHeight = 1.45,
         TextXAlignment = Enum.TextXAlignment.Left,
         TextYAlignment = Enum.TextYAlignment.Top,
         BackgroundTransparency = 1,
@@ -1331,6 +1735,7 @@ function Speed_Library:CreateWindow(Config)
 
     -- ─────────────────────────────────────────────────────────────
     -- TABS, LIVE SEARCH & SECTION ENGINE
+    -- TABS, LIVE SEARCH & STRUCTURED SECTION ENGINE
     -- ─────────────────────────────────────────────────────────────
     local Tabs = {}
     local ActiveTabObj = nil
@@ -1348,11 +1753,13 @@ function Speed_Library:CreateWindow(Config)
                 if item.Frame and item.Frame.Parent then
                     item.Frame.Visible = true
                 end
+                if item.Frame and item.Frame.Parent then item.Frame.Visible = true end
             end
             for _, sec in ipairs(AllSections) do
                 if sec.Holder and sec.Holder.Parent then
                     sec.Holder.Visible = true
                 end
+                if sec.Holder and sec.Holder.Parent then sec.Holder.Visible = true end
             end
             return
         end
@@ -1365,6 +1772,7 @@ function Speed_Library:CreateWindow(Config)
                 if matched and item.Section then
                     secMatches[item.Section] = true
                 end
+                if matched and item.Section then secMatches[item.Section] = true end
             end
         end
         for _, sec in ipairs(AllSections) do
@@ -1403,13 +1811,16 @@ function Speed_Library:CreateWindow(Config)
         end)
         local btnWidth = 14 + 6 + textWidth + 20
 
+        -- Clean Pure-Typography Vertical Sidebar Tab Row (Zero Broken Icons)
         local TabBtn = Custom:Create("TextButton", {
             AutoButtonColor = false,
             BackgroundColor3 = Theme.Accent,
+            BackgroundColor3 = Theme.RowActive,
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             Text = "",
             Size = UDim2.fromOffset(btnWidth, 28),
+            Size = UDim2.new(1, 0, 0, 29),
             LayoutOrder = TabCount,
             ZIndex = 5,
             Name = "TabBtn_" .. TabName,
@@ -1421,32 +1832,44 @@ function Speed_Library:CreateWindow(Config)
             Transparency = 1,
             ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
         }, TabBtn)
+        Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, TabBtn)
 
         local TabIconImg = Custom:Create("ImageLabel", {
             Image = TabIcon,
             ImageColor3 = Theme.TextMuted,
             BackgroundTransparency = 1,
+        local ActiveBar = Custom:Create("Frame", {
+            BackgroundColor3 = Theme.Accent,
+            BorderSizePixel = 0,
             AnchorPoint = Vector2.new(0, 0.5),
             Position = UDim2.new(0, 10, 0.5, 0),
             Size = UDim2.fromOffset(14, 14),
+            Position = UDim2.new(0, 0, 0.5, 0),
+            Size = UDim2.new(0, 2, 0, 14),
+            Visible = false,
             ZIndex = 6,
             Name = "TabIcon",
         }, TabBtn)
 
         local TabLabel = Custom:Create("TextLabel", {
             Font = Enum.Font.GothamBold,
+            Font = Enum.Font.GothamMedium,
             Text = TabName,
             TextColor3 = Theme.TextSecondary,
             TextSize = 12,
             TextXAlignment = Enum.TextXAlignment.Left,
+            TextTruncate = Enum.TextTruncate.AtEnd,
             BackgroundTransparency = 1,
             Position = UDim2.new(0, 29, 0, 0),
             Size = UDim2.new(1, -34, 1, 0),
+            Position = UDim2.new(0, 10, 0, 0),
+            Size = UDim2.new(1, -16, 1, 0),
             ZIndex = 6,
             Name = "TabLabel",
         }, TabBtn)
 
         -- 2-Column Native Hardware-Clipped Scrolling Views (Zero Luau Culling Needed!)
+        -- 2-Column Hardware-Clipped Scrolling Workspace
         local TabView = Custom:Create("Frame", {
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
@@ -1461,16 +1884,20 @@ function Speed_Library:CreateWindow(Config)
                 BorderSizePixel = 0,
                 Position = pos,
                 Size = UDim2.new(0.5, -8, 1, 0),
+                Size = UDim2.new(0.5, -5, 1, 0),
                 CanvasSize = UDim2.new(0, 0, 0, 0),
                 AutomaticCanvasSize = Enum.AutomaticSize.Y,
                 ScrollBarThickness = 2,
                 ScrollBarImageColor3 = Theme.BorderHover,
                 ScrollBarImageTransparency = 0.35,
+                ScrollBarImageColor3 = Theme.BorderSubtle,
+                ScrollBarImageTransparency = 0.3,
                 ClipsDescendants = true,
                 Name = name,
             }, TabView)
             Custom:Create("UIListLayout", {
                 Padding = UDim.new(0, 12),
+                Padding = UDim.new(0, 10),
                 SortOrder = Enum.SortOrder.LayoutOrder,
             }, col)
             Custom:Create("UIPadding", {
@@ -1478,12 +1905,15 @@ function Speed_Library:CreateWindow(Config)
                 PaddingBottom = UDim.new(0, 14),
                 PaddingLeft = UDim.new(0, 1),
                 PaddingRight = UDim.new(0, 5),
+                PaddingBottom = UDim.new(0, 12),
+                PaddingRight = UDim.new(0, 4),
             }, col)
             return col
         end
 
         local LeftColumn  = MakeColumn("LeftColumn",  UDim2.new(0, 0, 0, 0))
         local RightColumn = MakeColumn("RightColumn", UDim2.new(0.5, 8, 0, 0))
+        local RightColumn = MakeColumn("RightColumn", UDim2.new(0.5, 5, 0, 0))
 
         local TabObj = {
             Name = TabName,
@@ -1491,6 +1921,7 @@ function Speed_Library:CreateWindow(Config)
             TabBtn = TabBtn,
             TabStroke = TabStroke,
             TabIcon = TabIconImg,
+            ActiveBar = ActiveBar,
             TabLabel = TabLabel,
             LeftColumn = LeftColumn,
             RightColumn = RightColumn,
@@ -1503,6 +1934,8 @@ function Speed_Library:CreateWindow(Config)
                 TabBtn.BackgroundColor3 = Theme.SurfaceHover
                 TabBtn.BackgroundTransparency = 0.35
                 TabIconImg.ImageColor3 = Theme.TextPrimary
+                TabBtn.BackgroundColor3 = Theme.RowHover
+                TabBtn.BackgroundTransparency = 0
                 TabLabel.TextColor3 = Theme.TextPrimary
             end
         end)
@@ -1521,6 +1954,8 @@ function Speed_Library:CreateWindow(Config)
                 ActiveTabObj.TabBtn.BackgroundTransparency = 1
                 ActiveTabObj.TabStroke.Transparency = 1
                 ActiveTabObj.TabIcon.ImageColor3 = Theme.TextMuted
+                ActiveTabObj.ActiveBar.Visible = false
+                ActiveTabObj.TabLabel.Font = Enum.Font.GothamMedium
                 ActiveTabObj.TabLabel.TextColor3 = Theme.TextSecondary
             end
             ActiveTabObj = TabObj
@@ -1529,6 +1964,10 @@ function Speed_Library:CreateWindow(Config)
             TabBtn.BackgroundTransparency = 0.85
             TabStroke.Transparency = 0.55
             TabIconImg.ImageColor3 = Theme.AccentSoft
+            TabBtn.BackgroundColor3 = Theme.RowActive
+            TabBtn.BackgroundTransparency = 0
+            ActiveBar.Visible = true
+            TabLabel.Font = Enum.Font.GothamBold
             TabLabel.TextColor3 = Theme.TextPrimary
         end
 
@@ -1536,9 +1975,11 @@ function Speed_Library:CreateWindow(Config)
         if TabCount == 1 then
             ActivateTab()
         end
+        if TabCount == 1 then ActivateTab() end
 
         -- ─────────────────────────────────────────────────────────
         -- SECTION BUILDER (Clean Left Accent Bar + Hairline Rule)
+        -- GROUPED SECTION PANEL (1 Sharp Panel + Hairline Rows!)
         -- ─────────────────────────────────────────────────────────
         function TabObj:AddSection(SectionTitle, _OpenSection, Side, Locked)
             SectionTitle = SectionTitle or "Section"
@@ -1549,25 +1990,41 @@ function Speed_Library:CreateWindow(Config)
             end
             local TargetColumn = (Side == "Right") and RightColumn or LeftColumn
 
+            -- Single unified section container with crisp 1px border (no floating card clutter!)
             local SectionHolder = Custom:Create("Frame", {
                 BackgroundTransparency = 1,
+                BackgroundColor3 = Theme.SectionBg,
                 BorderSizePixel = 0,
                 Size = UDim2.new(1, 0, 0, 0),
                 AutomaticSize = Enum.AutomaticSize.Y,
                 LayoutOrder = TabObj.SectionCount,
+                ClipsDescendants = true,
                 Name = "Section_" .. SectionTitle,
+                ZIndex = 2,
             }, TargetColumn)
+            Custom:Create("UICorner", { CornerRadius = UDim.new(0, 4) }, SectionHolder)
+            Custom:Create("UIStroke", {
+                Color = Theme.BorderHair,
+                Thickness = 1,
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+            }, SectionHolder)
 
             Custom:Create("UIListLayout", {
                 Padding = UDim.new(0, 6),
+                Padding = UDim.new(0, 0),
                 SortOrder = Enum.SortOrder.LayoutOrder,
             }, SectionHolder)
 
             -- Clean Architectural Section Header: [3x12 Crimson Tick] Title ────────────
+            -- Crisp 28px Section Header Strip
             local HeaderFrame = Custom:Create("Frame", {
                 BackgroundTransparency = 1,
                 Size = UDim2.new(1, 0, 0, 22),
+                BackgroundColor3 = Theme.SectionHeadBg,
+                BorderSizePixel = 0,
+                Size = UDim2.new(1, 0, 0, 28),
                 LayoutOrder = 0,
+                ZIndex = 3,
                 Name = "HeaderFrame",
             }, SectionHolder)
 
@@ -1590,21 +2047,31 @@ function Speed_Library:CreateWindow(Config)
                 Font = Enum.Font.GothamBold,
                 Text = string.upper(SectionTitle),
                 TextColor3 = Theme.TextSecondary,
+                Text = SectionTitle,
+                TextColor3 = Theme.TextPrimary,
                 TextSize = 11,
                 TextXAlignment = Enum.TextXAlignment.Left,
+                TextTruncate = Enum.TextTruncate.AtEnd,
                 BackgroundTransparency = 1,
                 Position = UDim2.new(0, 11, 0, 0),
                 Size = UDim2.new(0, titleW + 4, 1, 0),
+                Position = UDim2.new(0, 10, 0, 0),
+                Size = UDim2.new(1, -20, 1, 0),
                 ZIndex = 4,
             }, HeaderFrame)
 
             local RuleLine = Custom:Create("Frame", {
                 BackgroundColor3 = Theme.BorderSubtle,
+            Custom:Create("Frame", {
+                BackgroundColor3 = Theme.BorderHair,
                 BorderSizePixel = 0,
                 AnchorPoint = Vector2.new(0, 0.5),
                 Position = UDim2.new(0, titleW + 22, 0.5, 0),
                 Size = UDim2.new(1, -(titleW + 24), 0, 1),
                 ZIndex = 3,
+                Position = UDim2.new(0, 0, 1, -1),
+                Size = UDim2.new(1, 0, 0, 1),
+                ZIndex = 4,
             }, HeaderFrame)
             Custom:Create("UIGradient", {
                 Transparency = NumberSequence.new({
@@ -1624,6 +2091,7 @@ function Speed_Library:CreateWindow(Config)
 
             Custom:Create("UIListLayout", {
                 Padding = UDim.new(0, 6),
+                Padding = UDim.new(0, 0),
                 SortOrder = Enum.SortOrder.LayoutOrder,
             }, ItemsContainer)
 
@@ -1644,6 +2112,30 @@ function Speed_Library:CreateWindow(Config)
                 })
             end
 
+            -- Helper: Clean hairline-separated row inside the section panel
+            local function MakeRow(height, name, clips)
+                Section.ItemCount = Section.ItemCount + 1
+                local row = Custom:Create("Frame", {
+                    BackgroundColor3 = Theme.SectionBg,
+                    BorderSizePixel = 0,
+                    Size = UDim2.new(1, 0, 0, height),
+                    LayoutOrder = Section.ItemCount,
+                    ClipsDescendants = clips == true,
+                    Name = name,
+                    ZIndex = 3,
+                }, ItemsContainer)
+
+                if Section.ItemCount > 1 then
+                    Custom:Create("Frame", {
+                        BackgroundColor3 = Theme.BorderHair,
+                        BorderSizePixel = 0,
+                        Size = UDim2.new(1, 0, 0, 1),
+                        ZIndex = 4,
+                    }, row)
+                end
+                return row
+            end
+
             -- ─────────────────────────────────────────────────────
             -- 1. TOGGLE
             -- ─────────────────────────────────────────────────────
@@ -1656,6 +2148,7 @@ function Speed_Library:CreateWindow(Config)
                 local IsLocked = TogConfig.Locked or TogConfig.Lock or false
                 local hasDesc = (TogContent ~= "")
                 local cardH = hasDesc and 48 or 38
+                local rowH = hasDesc and 44 or 34
 
                 Section.ItemCount = Section.ItemCount + 1
                 local Card, CardData = BuildNativeCard({
@@ -1669,6 +2162,8 @@ function Speed_Library:CreateWindow(Config)
                     Name = "ToggleCard",
                 })
                 RegisterSearch(TogTitle .. " " .. TogContent, Card)
+                local Row = MakeRow(rowH, "ToggleRow", false)
+                RegisterSearch(TogTitle .. " " .. TogContent, Row)
 
                 -- Subtle Left Active Indicator Pill
                 local ActivePip = Custom:Create("Frame", {
@@ -1684,16 +2179,21 @@ function Speed_Library:CreateWindow(Config)
 
                 Custom:Create("TextLabel", {
                     Font = Enum.Font.GothamMedium,
+                    Font = Enum.Font.Gotham,
                     Text = TogTitle,
                     TextColor3 = Theme.TextPrimary,
                     TextSize = 12,
+                    TextSize = 11,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 12, 0, hasDesc and 7 or 0),
                     Size = UDim2.new(1, -68, 0, hasDesc and 16 or cardH),
+                    Position = UDim2.new(0, 10, 0, hasDesc and 6 or 0),
+                    Size = UDim2.new(1, -56, 0, hasDesc and 15 or rowH),
                     ZIndex = 4,
                 }, Card)
+                }, Row)
 
                 if hasDesc then
                     Custom:Create("TextLabel", {
@@ -1706,47 +2206,70 @@ function Speed_Library:CreateWindow(Config)
                         BackgroundTransparency = 1,
                         Position = UDim2.new(0, 12, 0, 25),
                         Size = UDim2.new(1, -68, 0, 14),
+                        Position = UDim2.new(0, 10, 0, 22),
+                        Size = UDim2.new(1, -56, 0, 14),
                         ZIndex = 4,
                     }, Card)
+                    }, Row)
                 end
 
                 local LockIcon = Custom:Create("ImageLabel", {
                     Image = "rbxassetid://6031082533",
                     ImageColor3 = Theme.TextMuted,
+                local LockLbl = Custom:Create("TextLabel", {
+                    Font = Enum.Font.GothamBold,
+                    Text = "LOCK",
+                    TextColor3 = Theme.TextMuted,
+                    TextSize = 8,
                     BackgroundTransparency = 1,
                     AnchorPoint = Vector2.new(1, 0.5),
                     Position = UDim2.new(1, -52, 0.5, 0),
                     Size = UDim2.fromOffset(12, 12),
+                    Position = UDim2.new(1, -46, 0.5, 0),
+                    Size = UDim2.fromOffset(26, 12),
                     Visible = IsLocked,
                     ZIndex = 5,
                 }, Card)
+                }, Row)
 
                 local PillSwitch = Custom:Create("Frame", {
+                -- Crisp Minimal Monochrome Switch (30x16, sharp 3px corner)
+                local Switch = Custom:Create("Frame", {
                     AnchorPoint = Vector2.new(1, 0.5),
                     BackgroundColor3 = Default and Theme.Accent or Theme.SwitchOff,
                     BorderSizePixel = 0,
                     Position = UDim2.new(1, -10, 0.5, 0),
                     Size = UDim2.fromOffset(34, 18),
+                    Size = UDim2.fromOffset(30, 16),
                     ZIndex = 5,
                 }, Card)
                 Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, PillSwitch)
+                }, Row)
+                Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, Switch)
 
                 local Knob = Custom:Create("Frame", {
                     AnchorPoint = Vector2.new(0, 0.5),
                     BackgroundColor3 = Default and Theme.KnobOn or Theme.KnobOff,
+                    BackgroundColor3 = Default and Theme.AccentTextInv or Theme.KnobOff,
                     BorderSizePixel = 0,
                     Position = Default and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
                     Size = UDim2.fromOffset(14, 14),
+                    Position = Default and UDim2.new(1, -14, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
+                    Size = UDim2.fromOffset(12, 12),
                     ZIndex = 6,
                 }, PillSwitch)
                 Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Knob)
+                }, Switch)
+                Custom:Create("UICorner", { CornerRadius = UDim.new(0, 2) }, Knob)
 
                 local ClickArea = Custom:Create("TextButton", {
+                local ClickBtn = Custom:Create("TextButton", {
                     Text = "",
                     BackgroundTransparency = 1,
                     Size = UDim2.new(1, 0, 1, 0),
                     ZIndex = 7,
                 }, Card)
+                }, Row)
 
                 local TogObj = { Value = Default, Locked = IsLocked }
 
@@ -1755,11 +2278,14 @@ function Speed_Library:CreateWindow(Config)
                     TogObj.Value = val
                     ActivePip.BackgroundTransparency = val and 0.15 or 1
                     TweenService:Create(PillSwitch, TWEEN_FAST, {
+                    TweenService:Create(Switch, TWEEN_FAST, {
                         BackgroundColor3 = val and Theme.Accent or Theme.SwitchOff
                     }):Play()
                     TweenService:Create(Knob, TWEEN_FAST, {
                         Position = val and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
                         BackgroundColor3 = val and Theme.KnobOn or Theme.KnobOff,
+                        Position = val and UDim2.new(1, -14, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
+                        BackgroundColor3 = val and Theme.AccentTextInv or Theme.KnobOff,
                     }):Play()
                     pcall(Callback, val)
                     if TogObj.OnChangedFn then pcall(TogObj.OnChangedFn, val) end
@@ -1774,6 +2300,9 @@ function Speed_Library:CreateWindow(Config)
                     CardData.Stroke.Color = Theme.BorderSubtle
                 end)
                 ClickArea.Activated:Connect(function()
+                ClickBtn.MouseEnter:Connect(function() Row.BackgroundColor3 = Theme.RowHover end)
+                ClickBtn.MouseLeave:Connect(function() Row.BackgroundColor3 = Theme.SectionBg end)
+                ClickBtn.Activated:Connect(function()
                     if not TogObj.Locked then UpdateState(not TogObj.Value) end
                 end)
 
@@ -1782,15 +2311,19 @@ function Speed_Library:CreateWindow(Config)
                 function TogObj:OnChanged(fn) self.OnChangedFn = fn; return self end
                 function TogObj:Lock() self.Locked = true; LockIcon.Visible = true end
                 function TogObj:Unlock() self.Locked = false; LockIcon.Visible = false end
+                function TogObj:Lock() self.Locked = true; LockLbl.Visible = true end
+                function TogObj:Unlock() self.Locked = false; LockLbl.Visible = false end
 
                 if Default then
                     task.defer(function() pcall(Callback, true) end)
                 end
+                if Default then task.defer(function() pcall(Callback, true) end) end
                 return TogObj
             end
 
             -- ─────────────────────────────────────────────────────
             -- 2. DROPDOWN (In-Place Selection Updates — 0 Rebuild Lag!)
+            -- 2. DROPDOWN (In-Place Selection, Zero Rebuild Churn)
             -- ─────────────────────────────────────────────────────
             function Section:AddDropdown(DropConfig)
                 DropConfig = DropConfig or {}
@@ -1800,10 +2333,13 @@ function Speed_Library:CreateWindow(Config)
                 local Default = DropConfig[5] or DropConfig.Default or {}
                 local Callback = DropConfig[6] or DropConfig.Callback or function() end
                 local IsLocked = DropConfig.Locked or DropConfig.Lock or false
+                if type(Default) ~= "table" then Default = Default and { Default } or {} end
 
                 if type(Default) ~= "table" then
                     Default = Default and { Default } or {}
                 end
+                local Row = MakeRow(34, "DropdownRow", true)
+                RegisterSearch(DropTitle, Row)
 
                 Section.ItemCount = Section.ItemCount + 1
                 local DropCard, DropCardData = BuildNativeCard({
@@ -1822,19 +2358,25 @@ function Speed_Library:CreateWindow(Config)
                 local TopRow = Custom:Create("Frame", {
                     BackgroundTransparency = 1,
                     Size = UDim2.new(1, 0, 0, 38),
+                    Size = UDim2.new(1, 0, 0, 34),
                     ZIndex = 4,
                 }, DropCard)
+                }, Row)
 
                 Custom:Create("TextLabel", {
                     Font = Enum.Font.GothamMedium,
+                    Font = Enum.Font.Gotham,
                     Text = DropTitle,
                     TextColor3 = Theme.TextPrimary,
                     TextSize = 12,
+                    TextSize = 11,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 12, 0, 0),
                     Size = UDim2.new(1, -138, 1, 0),
+                    Position = UDim2.new(0, 10, 0, 0),
+                    Size = UDim2.new(1, -126, 1, 0),
                     ZIndex = 5,
                 }, TopRow)
 
@@ -1844,12 +2386,15 @@ function Speed_Library:CreateWindow(Config)
                     AnchorPoint = Vector2.new(1, 0.5),
                     Position = UDim2.new(1, -10, 0.5, 0),
                     Size = UDim2.fromOffset(118, 24),
+                    Size = UDim2.fromOffset(108, 22),
                     ZIndex = 5,
                     Name = "SelectorBox",
                 }, TopRow)
                 Custom:Create("UICorner", { CornerRadius = UDim.new(0, 6) }, SelectorBox)
+                Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, SelectorBox)
                 local SelectorStroke = Custom:Create("UIStroke", {
                     Color = Theme.BorderDefault,
+                    Color = Theme.BorderSubtle,
                     Thickness = 1,
                     ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
                 }, SelectorBox)
@@ -1857,13 +2402,17 @@ function Speed_Library:CreateWindow(Config)
                 local SelectedText = Custom:Create("TextLabel", {
                     Font = Enum.Font.GothamMedium,
                     Text = (Default[1] and tostring(Default[1])) or "Select...",
+                    Text = (Default[1] and tostring(Default[1])) or "None",
                     TextColor3 = Theme.TextPrimary,
                     TextSize = 11,
+                    TextSize = 10,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 8, 0, 0),
                     Size = UDim2.new(1, -24, 1, 0),
+                    Position = UDim2.new(0, 7, 0, 0),
+                    Size = UDim2.new(1, -20, 1, 0),
                     ZIndex = 6,
                 }, SelectorBox)
 
@@ -1876,10 +2425,13 @@ function Speed_Library:CreateWindow(Config)
                     AnchorPoint = Vector2.new(1, 0.5),
                     Position = UDim2.new(1, -6, 0.5, 0),
                     Size = UDim2.fromOffset(12, 12),
+                    Position = UDim2.new(1, -5, 0.5, 0),
+                    Size = UDim2.fromOffset(10, 10),
                     ZIndex = 6,
                 }, SelectorBox)
 
                 local DropdownToggleBtn = Custom:Create("TextButton", {
+                local ToggleBtn = Custom:Create("TextButton", {
                     Text = "",
                     BackgroundTransparency = 1,
                     Size = UDim2.new(1, 0, 1, 0),
@@ -1887,18 +2439,23 @@ function Speed_Library:CreateWindow(Config)
                 }, TopRow)
 
                 local OptionsListFrame = Custom:Create("Frame", {
+                local Tray = Custom:Create("Frame", {
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 10, 0, 40),
+                    Position = UDim2.new(0, 10, 0, 34),
                     Size = UDim2.new(1, -20, 0, 0),
                     Visible = false,
                     ClipsDescendants = true,
                     ZIndex = 5,
                 }, DropCard)
+                }, Row)
 
                 local DropSearchBox = Custom:Create("Frame", {
+                local FilterBox = Custom:Create("Frame", {
                     BackgroundColor3 = Theme.InputBg,
                     BorderSizePixel = 0,
                     Size = UDim2.new(1, 0, 0, 24),
+                    Size = UDim2.new(1, 0, 0, 22),
                     ZIndex = 6,
                 }, OptionsListFrame)
                 Custom:Create("UICorner", { CornerRadius = UDim.new(0, 6) }, DropSearchBox)
@@ -1907,6 +2464,9 @@ function Speed_Library:CreateWindow(Config)
                     Thickness = 1,
                     ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
                 }, DropSearchBox)
+                }, Tray)
+                Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, FilterBox)
+                local FilterStroke = Custom:Create("UIStroke", { Color = Theme.BorderHair, Thickness = 1 }, FilterBox)
 
                 Custom:Create("ImageLabel", {
                     Image = "rbxassetid://7072720976",
@@ -1919,41 +2479,55 @@ function Speed_Library:CreateWindow(Config)
                 }, DropSearchBox)
 
                 local DropSearchInput = Custom:Create("TextBox", {
+                local FilterInput = Custom:Create("TextBox", {
                     Font = Enum.Font.Gotham,
                     PlaceholderText = "Filter options...",
+                    PlaceholderText = "Filter...",
                     PlaceholderColor3 = Theme.TextMuted,
                     Text = "",
                     TextColor3 = Theme.TextPrimary,
                     TextSize = 11,
+                    TextSize = 10,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 22, 0, 0),
                     Size = UDim2.new(1, -26, 1, 0),
+                    Position = UDim2.new(0, 7, 0, 0),
+                    Size = UDim2.new(1, -14, 1, 0),
                     ClearTextOnFocus = false,
                     ZIndex = 7,
                 }, DropSearchBox)
+                }, FilterBox)
+                FilterInput.Focused:Connect(function() FilterStroke.Color = Theme.BorderFocus end)
+                FilterInput.FocusLost:Connect(function() FilterStroke.Color = Theme.BorderHair end)
 
                 DropSearchInput.Focused:Connect(function() DropSearchStroke.Color = Theme.Accent end)
                 DropSearchInput.FocusLost:Connect(function() DropSearchStroke.Color = Theme.BorderSubtle end)
 
                 local OptionsScroll = Custom:Create("ScrollingFrame", {
+                local Scroll = Custom:Create("ScrollingFrame", {
                     BackgroundTransparency = 1,
                     BorderSizePixel = 0,
                     Position = UDim2.new(0, 0, 0, 28),
+                    Position = UDim2.new(0, 0, 0, 26),
                     Size = UDim2.new(1, 0, 0, 0),
                     CanvasSize = UDim2.new(0, 0, 0, 0),
                     AutomaticCanvasSize = Enum.AutomaticSize.Y,
                     ScrollBarThickness = 2,
                     ScrollBarImageColor3 = Theme.BorderHover,
+                    ScrollBarImageColor3 = Theme.BorderSubtle,
                     ScrollBarImageTransparency = 0.3,
                     ClipsDescendants = true,
                     ZIndex = 6,
                 }, OptionsListFrame)
 
+                }, Tray)
                 Custom:Create("UIListLayout", {
                     Padding = UDim.new(0, 3),
+                    Padding = UDim.new(0, 2),
                     SortOrder = Enum.SortOrder.LayoutOrder,
                 }, OptionsScroll)
+                }, Scroll)
 
                 local DropObj = {
                     Value = Default,
@@ -1961,6 +2535,7 @@ function Speed_Library:CreateWindow(Config)
                     IsOpen = false,
                     Locked = IsLocked,
                 }
+                local DropObj = { Value = Default, Options = Options, IsOpen = false, Locked = IsLocked }
                 local OptionRows = {}
 
                 local function FormatSelected()
@@ -1979,10 +2554,17 @@ function Speed_Library:CreateWindow(Config)
                         row.Stroke.Transparency = sel and 0.35 or 0.4
                         row.Dot.BackgroundColor3 = sel and Theme.Accent or Theme.BorderDefault
                         row.Label.TextColor3 = sel and Theme.TextPrimary or Theme.TextSecondary
+                local function RefreshVisuals()
+                    for _, r in ipairs(OptionRows) do
+                        local sel = table.find(DropObj.Value, r.Opt) ~= nil
+                        r.Box.BackgroundColor3 = sel and Theme.RowActive or Theme.InputBg
+                        r.Bar.Visible = sel
+                        r.Label.TextColor3 = sel and Theme.TextPrimary or Theme.TextSecondary
                     end
                 end
 
                 local function UpdateVisualHeights(animate)
+                local function UpdateHeights(animate)
                     if not DropObj.IsOpen then return end
                     local q = string.lower(DropSearchInput.Text)
                     local visCount = 0
@@ -1990,45 +2572,67 @@ function Speed_Library:CreateWindow(Config)
                         local show = (q == "") or (string.find(row.OptLower, q, 1, true) ~= nil)
                         row.Box.Visible = show
                         if show then visCount = visCount + 1 end
+                    local q = string.lower(FilterInput.Text)
+                    local vis = 0
+                    for _, r in ipairs(OptionRows) do
+                        local show = (q == "") or (string.find(r.OptLower, q, 1, true) ~= nil)
+                        r.Box.Visible = show
+                        if show then vis = vis + 1 end
                     end
                     local itemH, pad, maxVis = 26, 3, 5
                     local scrollH = (visCount <= 0) and 24 or (visCount <= maxVis and (visCount * (itemH + pad) - pad) or math.floor(maxVis * (itemH + pad) + 8))
                     local totalH = 40 + 28 + scrollH + 10
                     OptionsScroll.Size = UDim2.new(1, 0, 0, scrollH)
                     OptionsListFrame.Size = UDim2.new(1, -20, 0, 28 + scrollH)
+                    local itemH, pad, maxV = 22, 2, 5
+                    local sH = (vis <= 0) and 22 or (vis <= maxV and (vis * (itemH + pad) - pad) or (maxV * (itemH + pad) + 6))
+                    local totalH = 34 + 26 + sH + 8
+                    Scroll.Size = UDim2.new(1, 0, 0, sH)
+                    Tray.Size = UDim2.new(1, -20, 0, 26 + sH)
                     if animate then
                         TweenService:Create(DropCard, TWEEN_FAST, { Size = UDim2.new(1, 0, 0, totalH) }):Play()
+                        TweenService:Create(Row, TWEEN_FAST, { Size = UDim2.new(1, 0, 0, totalH) }):Play()
                     else
                         DropCard.Size = UDim2.new(1, 0, 0, totalH)
+                        Row.Size = UDim2.new(1, 0, 0, totalH)
                     end
                 end
 
                 local function CloseDropdown()
+                local function CloseDrop()
                     DropObj.IsOpen = false
                     Chevron.Text = "v"
                     SelectorStroke.Color = Theme.BorderDefault
                     DropSearchInput.Text = ""
                     local tw = TweenService:Create(DropCard, TWEEN_FAST, { Size = UDim2.new(1, 0, 0, 38) })
+                    SelectorStroke.Color = Theme.BorderSubtle
+                    FilterInput.Text = ""
+                    local tw = TweenService:Create(Row, TWEEN_FAST, { Size = UDim2.new(1, 0, 0, 34) })
                     tw:Play()
                     tw.Completed:Connect(function()
                         if not DropObj.IsOpen then
                             OptionsListFrame.Visible = false
                         end
+                        if not DropObj.IsOpen then Tray.Visible = false end
                     end)
                 end
 
                 local function RebuildOptions()
                     for _, row in ipairs(OptionRows) do
                         if row.Box and row.Box.Parent then row.Box:Destroy() end
+                    for _, r in ipairs(OptionRows) do
+                        if r.Box and r.Box.Parent then r.Box:Destroy() end
                     end
                     table.clear(OptionRows)
 
                     for idx, opt in ipairs(DropObj.Options) do
                         local optStr = tostring(opt)
                         local optBox = Custom:Create("Frame", {
+                        local oBox = Custom:Create("Frame", {
                             BackgroundColor3 = Theme.InputBg,
                             BorderSizePixel = 0,
                             Size = UDim2.new(1, -4, 0, 26),
+                            Size = UDim2.new(1, -3, 0, 22),
                             LayoutOrder = idx,
                             ZIndex = 7,
                             Name = "Opt_" .. optStr,
@@ -2040,29 +2644,41 @@ function Speed_Library:CreateWindow(Config)
                             Transparency = 0.4,
                             ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
                         }, optBox)
+                        }, Scroll)
+                        Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, oBox)
 
                         local dot = Custom:Create("Frame", {
                             BackgroundColor3 = Theme.BorderDefault,
+                        local bar = Custom:Create("Frame", {
+                            BackgroundColor3 = Theme.Accent,
                             BorderSizePixel = 0,
                             AnchorPoint = Vector2.new(0, 0.5),
                             Position = UDim2.new(0, 9, 0.5, 0),
                             Size = UDim2.fromOffset(5, 5),
+                            Position = UDim2.new(0, 0, 0, 3),
+                            Size = UDim2.new(0, 2, 1, -6),
+                            Visible = false,
                             ZIndex = 8,
                         }, optBox)
                         Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
+                        }, oBox)
 
                         local lbl = Custom:Create("TextLabel", {
                             Font = Enum.Font.Gotham,
                             Text = optStr,
                             TextColor3 = Theme.TextSecondary,
                             TextSize = 11,
+                            TextSize = 10,
                             TextXAlignment = Enum.TextXAlignment.Left,
                             TextTruncate = Enum.TextTruncate.AtEnd,
                             BackgroundTransparency = 1,
                             Position = UDim2.new(0, 21, 0, 0),
                             Size = UDim2.new(1, -26, 1, 0),
+                            Position = UDim2.new(0, 8, 0, 0),
+                            Size = UDim2.new(1, -12, 1, 0),
                             ZIndex = 8,
                         }, optBox)
+                        }, oBox)
 
                         local btn = Custom:Create("TextButton", {
                             Text = "",
@@ -2070,41 +2686,53 @@ function Speed_Library:CreateWindow(Config)
                             Size = UDim2.new(1, 0, 1, 0),
                             ZIndex = 9,
                         }, optBox)
+                        }, oBox)
 
                         local rowRec = { Opt = opt, OptLower = string.lower(optStr), Box = optBox, Stroke = optStroke, Dot = dot, Label = lbl }
                         table.insert(OptionRows, rowRec)
+                        table.insert(OptionRows, { Opt = opt, OptLower = string.lower(optStr), Box = oBox, Bar = bar, Label = lbl })
 
                         btn.MouseEnter:Connect(function()
                             optBox.BackgroundColor3 = Theme.SurfaceHover
                         end)
+                        btn.MouseEnter:Connect(function() oBox.BackgroundColor3 = Theme.RowHover end)
                         btn.MouseLeave:Connect(function()
                             local sel = table.find(DropObj.Value, opt) ~= nil
                             optBox.BackgroundColor3 = sel and Theme.SurfaceActive or Theme.InputBg
+                            oBox.BackgroundColor3 = sel and Theme.RowActive or Theme.InputBg
                         end)
                         btn.Activated:Connect(function()
                             if DropObj.Locked then return end
                             if Multi then
                                 local found = table.find(DropObj.Value, opt)
                                 if found then table.remove(DropObj.Value, found) else table.insert(DropObj.Value, opt) end
+                                local f = table.find(DropObj.Value, opt)
+                                if f then table.remove(DropObj.Value, f) else table.insert(DropObj.Value, opt) end
                                 SelectedText.Text = FormatSelected()
                                 RefreshRowVisuals()
+                                RefreshVisuals()
                                 pcall(Callback, DropObj.Value)
                             else
                                 DropObj.Value = { opt }
                                 SelectedText.Text = optStr
                                 RefreshRowVisuals()
+                                RefreshVisuals()
                                 pcall(Callback, opt)
                                 CloseDropdown()
+                                CloseDrop()
                             end
                         end)
                     end
                     RefreshRowVisuals()
+                    RefreshVisuals()
                 end
 
                 RebuildOptions()
 
                 DropSearchInput:GetPropertyChangedSignal("Text"):Connect(function()
                     if DropObj.IsOpen then UpdateVisualHeights(false) end
+                FilterInput:GetPropertyChangedSignal("Text"):Connect(function()
+                    if DropObj.IsOpen then UpdateHeights(false) end
                 end)
 
                 DropdownToggleBtn.MouseEnter:Connect(function()
@@ -2116,9 +2744,13 @@ function Speed_Library:CreateWindow(Config)
                     DropCardData.Stroke.Color = Theme.BorderSubtle
                 end)
                 DropdownToggleBtn.Activated:Connect(function()
+                ToggleBtn.MouseEnter:Connect(function() Row.BackgroundColor3 = Theme.RowHover end)
+                ToggleBtn.MouseLeave:Connect(function() Row.BackgroundColor3 = Theme.SectionBg end)
+                ToggleBtn.Activated:Connect(function()
                     if DropObj.Locked then return end
                     if DropObj.IsOpen then
                         CloseDropdown()
+                        CloseDrop()
                     else
                         DropObj.IsOpen = true
                         Chevron.Text = "^"
@@ -2126,21 +2758,32 @@ function Speed_Library:CreateWindow(Config)
                         OptionsListFrame.Visible = true
                         DropSearchInput.Text = ""
                         UpdateVisualHeights(true)
+                        SelectorStroke.Color = Theme.BorderFocus
+                        Tray.Visible = true
+                        FilterInput.Text = ""
+                        UpdateHeights(true)
                     end
                 end)
 
                 function DropObj:Set(newVal)
                     self.Value = (type(newVal) == "table") and newVal or { newVal }
+                function DropObj:Set(v)
+                    self.Value = (type(v) == "table") and v or { v }
                     SelectedText.Text = FormatSelected()
                     RefreshRowVisuals()
+                    RefreshVisuals()
                     pcall(Callback, Multi and self.Value or self.Value[1])
                 end
                 function DropObj:SetValue(v) self:Set(v) end
                 function DropObj:Refresh(newOptions, newSelect)
                     self.Options = newOptions or {}
+                function DropObj:Refresh(opts, sel)
+                    self.Options = opts or {}
                     RebuildOptions()
                     if newSelect ~= nil then self:Set(newSelect) end
                     if self.IsOpen then UpdateVisualHeights(false) end
+                    if sel ~= nil then self:Set(sel) end
+                    if self.IsOpen then UpdateHeights(false) end
                 end
                 function DropObj:Lock() self.Locked = true end
                 function DropObj:Unlock() self.Locked = false end
@@ -2150,6 +2793,7 @@ function Speed_Library:CreateWindow(Config)
 
             -- ─────────────────────────────────────────────────────
             -- 3. SLIDER
+            -- 3. SLIDER (Precision Hairline Track + Crisp Readout)
             -- ─────────────────────────────────────────────────────
             function Section:AddSlider(SliderConfig)
                 SliderConfig = SliderConfig or {}
@@ -2172,6 +2816,8 @@ function Speed_Library:CreateWindow(Config)
                     Name = "SliderCard",
                 })
                 RegisterSearch(SldTitle, SliderCard)
+                local Row = MakeRow(46, "SliderRow", false)
+                RegisterSearch(SldTitle, Row)
 
                 local TopRow = Custom:Create("Frame", {
                     BackgroundTransparency = 1,
@@ -2182,15 +2828,21 @@ function Speed_Library:CreateWindow(Config)
 
                 Custom:Create("TextLabel", {
                     Font = Enum.Font.GothamMedium,
+                    Font = Enum.Font.Gotham,
                     Text = SldTitle,
                     TextColor3 = Theme.TextPrimary,
                     TextSize = 12,
+                    TextSize = 11,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     BackgroundTransparency = 1,
                     Size = UDim2.new(1, -56, 1, 0),
                     ZIndex = 5,
                 }, TopRow)
+                    Position = UDim2.new(0, 10, 0, 7),
+                    Size = UDim2.new(1, -64, 0, 14),
+                    ZIndex = 4,
+                }, Row)
 
                 local ValBadge = Custom:Create("Frame", {
                     BackgroundColor3 = Color3.fromRGB(34, 18, 26),
@@ -2212,18 +2864,28 @@ function Speed_Library:CreateWindow(Config)
                     Font = Enum.Font.GothamBold,
                     Text = tostring(Default),
                     TextColor3 = Theme.AccentSoft,
+                    TextColor3 = Theme.TextPrimary,
                     TextSize = 11,
+                    TextXAlignment = Enum.TextXAlignment.Right,
                     BackgroundTransparency = 1,
                     Size = UDim2.new(1, 0, 1, 0),
                     ZIndex = 6,
                 }, ValBadge)
+                    AnchorPoint = Vector2.new(1, 0),
+                    Position = UDim2.new(1, -10, 0, 7),
+                    Size = UDim2.fromOffset(48, 14),
+                    ZIndex = 4,
+                }, Row)
 
                 local TrackHolder = Custom:Create("Frame", {
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 12, 0, 32),
                     Size = UDim2.new(1, -24, 0, 16),
+                    Position = UDim2.new(0, 10, 0, 26),
+                    Size = UDim2.new(1, -20, 0, 14),
                     ZIndex = 4,
                 }, SliderCard)
+                }, Row)
 
                 local Track = Custom:Create("Frame", {
                     AnchorPoint = Vector2.new(0, 0.5),
@@ -2231,27 +2893,34 @@ function Speed_Library:CreateWindow(Config)
                     BorderSizePixel = 0,
                     Position = UDim2.new(0, 0, 0.5, 0),
                     Size = UDim2.new(1, 0, 0, 5),
+                    Size = UDim2.new(1, 0, 0, 3),
                     ZIndex = 5,
                 }, TrackHolder)
                 Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Track)
 
                 local Progress = Custom:Create("Frame", {
+                local Fill = Custom:Create("Frame", {
                     BackgroundColor3 = Theme.Accent,
                     BorderSizePixel = 0,
                     Size = UDim2.new(0, 0, 1, 0),
                     ZIndex = 6,
                 }, Track)
                 Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Progress)
+                Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Fill)
 
                 local Knob = Custom:Create("Frame", {
+                local Thumb = Custom:Create("Frame", {
                     AnchorPoint = Vector2.new(0.5, 0.5),
                     BackgroundColor3 = Color3.new(1, 1, 1),
+                    BackgroundColor3 = Theme.Accent,
                     BorderSizePixel = 0,
                     Position = UDim2.new(0, 0, 0.5, 0),
                     Size = UDim2.fromOffset(13, 13),
+                    Size = UDim2.fromOffset(10, 10),
                     ZIndex = 7,
                 }, Track)
                 Custom:Create("UICorner", { CornerRadius = UDim.new(1, 0) }, Knob)
+                Custom:Create("UICorner", { CornerRadius = UDim.new(0, 2) }, Thumb)
 
                 local InnerDot = Custom:Create("Frame", {
                     AnchorPoint = Vector2.new(0.5, 0.5),
@@ -2273,11 +2942,21 @@ function Speed_Library:CreateWindow(Config)
                     ValLabel.Text = tostring(val)
                     SliderObj.Value = val
                     if fireCb ~= false then pcall(Callback, val) end
+                local function UpdateVal(v, fire)
+                    v = math.clamp(v, Min, Max)
+                    local pct = (v - Min) / math.max(1e-6, Max - Min)
+                    Fill.Size = UDim2.new(pct, 0, 1, 0)
+                    Thumb.Position = UDim2.new(pct, 0, 0.5, 0)
+                    ValLabel.Text = tostring(v)
+                    SliderObj.Value = v
+                    if fire ~= false then pcall(Callback, v) end
                 end
 
                 local dragging = false
                 local moveConn, endConn
                 local function MoveTo(inputX)
+                local mConn, eConn
+                local function MoveTo(x)
                     local w = Track.AbsoluteSize.X
                     if w <= 0 then return end
                     local pct = math.clamp((inputX - Track.AbsolutePosition.X) / w, 0, 1)
@@ -2286,26 +2965,37 @@ function Speed_Library:CreateWindow(Config)
                     if snapped ~= SliderObj.Value then
                         UpdateFromVal(snapped, true)
                     end
+                    local pct = math.clamp((x - Track.AbsolutePosition.X) / w, 0, 1)
+                    local snapped = math.floor((Min + pct * (Max - Min)) / Increment + 0.5) * Increment
+                    if snapped ~= SliderObj.Value then UpdateVal(snapped, true) end
                 end
 
                 TrackHolder.InputBegan:Connect(function(input)
                     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                         dragging = true
                         Knob.Size = UDim2.fromOffset(15, 15)
+                        Thumb.Size = UDim2.fromOffset(12, 12)
                         MoveTo(input.Position.X)
                         if moveConn then moveConn:Disconnect() end
                         if endConn then endConn:Disconnect() end
                         moveConn = UserInputService.InputChanged:Connect(function(m)
+                        if mConn then mConn:Disconnect() end
+                        if eConn then eConn:Disconnect() end
+                        mConn = UserInputService.InputChanged:Connect(function(m)
                             if dragging and (m.UserInputType == Enum.UserInputType.MouseMovement or m.UserInputType == Enum.UserInputType.Touch) then
                                 MoveTo(m.Position.X)
                             end
                         end)
                         endConn = UserInputService.InputEnded:Connect(function(e)
+                        eConn = UserInputService.InputEnded:Connect(function(e)
                             if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then
                                 dragging = false
                                 Knob.Size = UDim2.fromOffset(13, 13)
                                 if moveConn then moveConn:Disconnect(); moveConn = nil end
                                 if endConn then endConn:Disconnect(); endConn = nil end
+                                Thumb.Size = UDim2.fromOffset(10, 10)
+                                if mConn then mConn:Disconnect(); mConn = nil end
+                                if eConn then eConn:Disconnect(); eConn = nil end
                             end
                         end)
                     end
@@ -2313,11 +3003,16 @@ function Speed_Library:CreateWindow(Config)
 
                 SliderCard.MouseEnter:Connect(function() SliderCardData.Stroke.Color = Theme.BorderHover end)
                 SliderCard.MouseLeave:Connect(function() SliderCardData.Stroke.Color = Theme.BorderSubtle end)
+                Row.MouseEnter:Connect(function() Row.BackgroundColor3 = Theme.RowHover end)
+                Row.MouseLeave:Connect(function() Row.BackgroundColor3 = Theme.SectionBg end)
 
                 function SliderObj:Set(v) UpdateFromVal(v, true) end
                 function SliderObj:SetValue(v) UpdateFromVal(v, true) end
 
                 UpdateFromVal(Default, true)
+                function SliderObj:Set(v) UpdateVal(v, true) end
+                function SliderObj:SetValue(v) UpdateVal(v, true) end
+                UpdateVal(Default, true)
                 return SliderObj
             end
 
@@ -2341,31 +3036,42 @@ function Speed_Library:CreateWindow(Config)
                     Name = "ButtonCard",
                 })
                 RegisterSearch(BtnTitle, BtnCard)
+                local Row = MakeRow(32, "ButtonRow", false)
+                RegisterSearch(BtnTitle, Row)
 
                 Custom:Create("TextLabel", {
                     Font = Enum.Font.GothamMedium,
                     Text = BtnTitle,
                     TextColor3 = Theme.TextPrimary,
                     TextSize = 12,
+                    TextSize = 11,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 12, 0, 0),
                     Size = UDim2.new(1, -34, 1, 0),
+                    Position = UDim2.new(0, 10, 0, 0),
+                    Size = UDim2.new(1, -28, 1, 0),
                     ZIndex = 4,
                 }, BtnCard)
+                }, Row)
 
                 local ArrowLbl = Custom:Create("TextLabel", {
+                local Arrow = Custom:Create("TextLabel", {
                     Font = Enum.Font.GothamBold,
                     Text = ">",
                     TextColor3 = Theme.TextMuted,
                     TextSize = 12,
+                    TextSize = 10,
                     AnchorPoint = Vector2.new(1, 0.5),
                     Position = UDim2.new(1, -12, 0.5, 0),
                     Size = UDim2.fromOffset(12, 16),
+                    Position = UDim2.new(1, -10, 0.5, 0),
+                    Size = UDim2.fromOffset(10, 14),
                     BackgroundTransparency = 1,
                     ZIndex = 4,
                 }, BtnCard)
+                }, Row)
 
                 local ClickBtn = Custom:Create("TextButton", {
                     Text = "",
@@ -2373,21 +3079,30 @@ function Speed_Library:CreateWindow(Config)
                     Size = UDim2.new(1, 0, 1, 0),
                     ZIndex = 5,
                 }, BtnCard)
+                }, Row)
 
                 local locked = false
                 ClickBtn.MouseEnter:Connect(function()
                     BtnCard.BackgroundColor3 = Theme.SurfaceHover
                     BtnCardData.Stroke.Color = Theme.BorderHover
                     ArrowLbl.TextColor3 = Theme.AccentSoft
+                    Row.BackgroundColor3 = Theme.RowHover
+                    Arrow.TextColor3 = Theme.TextPrimary
                 end)
                 ClickBtn.MouseLeave:Connect(function()
                     BtnCard.BackgroundColor3 = Theme.SurfaceBg
                     BtnCardData.Stroke.Color = Theme.BorderSubtle
                     ArrowLbl.TextColor3 = Theme.TextMuted
+                    Row.BackgroundColor3 = Theme.SectionBg
+                    Arrow.TextColor3 = Theme.TextMuted
                 end)
                 ClickBtn.Activated:Connect(function()
                     if locked then return end
                     FlashPress(BtnCardData)
+                    Row.BackgroundColor3 = Theme.RowActive
+                    task.delay(0.09, function()
+                        if Row.Parent then Row.BackgroundColor3 = Theme.SectionBg end
+                    end)
                     pcall(Callback)
                 end)
 
@@ -2395,10 +3110,12 @@ function Speed_Library:CreateWindow(Config)
                     Lock = function() locked = true end,
                     Unlock = function() locked = false end,
                 }
+                return { Lock = function() locked = true end, Unlock = function() locked = false end }
             end
 
             -- ─────────────────────────────────────────────────────
             -- 5. PARAGRAPH / STATUS CARD
+            -- 5. PARAGRAPH / STATUS READOUT
             -- ─────────────────────────────────────────────────────
             function Section:AddParagraph(ParaConfig)
                 ParaConfig = ParaConfig or {}
@@ -2409,11 +3126,16 @@ function Speed_Library:CreateWindow(Config)
                 local textW = 264
                 local function MeasureHeight(t, c)
                     local ch = 18
+                local function Measure(t, c)
+                    local ch = 15
                     pcall(function()
                         ch = TextService:GetTextSize(c, 11, Enum.Font.Gotham, Vector2.new(textW, 4000)).Y
+                        ch = TextService:GetTextSize(c, 11, Enum.Font.Gotham, Vector2.new(224, 3000)).Y
                     end)
                     local h = (t ~= "" and (26 + ch + 14) or (ch + 18))
                     return ch, math.max(h, 42)
+                    local h = (t ~= "" and (24 + ch + 12) or (ch + 16))
+                    return ch, math.max(h, 36)
                 end
 
                 local contentH, totalH = MeasureHeight(PTitle, PContent)
@@ -2428,6 +3150,9 @@ function Speed_Library:CreateWindow(Config)
                     Name = "ParagraphCard",
                 })
                 RegisterSearch(PTitle .. " " .. PContent, Card)
+                local contentH, totalH = Measure(PTitle, PContent)
+                local Row = MakeRow(totalH, "ParagraphRow", false)
+                RegisterSearch(PTitle .. " " .. PContent, Row)
 
                 -- Clean Ice-Steel Info Stripe on Left
                 local Stripe = Custom:Create("Frame", {
@@ -2442,22 +3167,31 @@ function Speed_Library:CreateWindow(Config)
 
                 local yOff = 10
                 local TitleLabel = nil
+                local yOff = 8
+                local TitleLbl = nil
                 if PTitle ~= "" then
                     TitleLabel = Custom:Create("TextLabel", {
+                    TitleLbl = Custom:Create("TextLabel", {
                         Font = Enum.Font.GothamBold,
                         Text = PTitle,
                         TextColor3 = Theme.TextPrimary,
                         TextSize = 12,
+                        TextSize = 11,
                         TextXAlignment = Enum.TextXAlignment.Left,
                         BackgroundTransparency = 1,
                         Position = UDim2.new(0, 12, 0, yOff),
                         Size = UDim2.new(1, -24, 0, 15),
+                        Position = UDim2.new(0, 10, 0, yOff),
+                        Size = UDim2.new(1, -20, 0, 14),
                         ZIndex = 4,
                     }, Card)
                     yOff = yOff + 19
+                    }, Row)
+                    yOff = yOff + 17
                 end
 
                 local ContentLabel = Custom:Create("TextLabel", {
+                local BodyLbl = Custom:Create("TextLabel", {
                     Font = Enum.Font.Gotham,
                     Text = PContent,
                     TextColor3 = Theme.TextSecondary,
@@ -2468,8 +3202,11 @@ function Speed_Library:CreateWindow(Config)
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 12, 0, yOff),
                     Size = UDim2.new(1, -24, 0, contentH),
+                    Position = UDim2.new(0, 10, 0, yOff),
+                    Size = UDim2.new(1, -20, 0, contentH),
                     ZIndex = 4,
                 }, Card)
+                }, Row)
 
                 local ParaObj = {}
                 function ParaObj:Set(newCfg)
@@ -2477,14 +3214,19 @@ function Speed_Library:CreateWindow(Config)
                     if newCfg[1] or newCfg.Title then
                         PTitle = newCfg[1] or newCfg.Title
                         if TitleLabel then TitleLabel.Text = PTitle end
+                        if TitleLbl then TitleLbl.Text = PTitle end
                     end
                     if newCfg[2] or newCfg.Content then
                         PContent = newCfg[2] or newCfg.Content
                         ContentLabel.Text = PContent
+                        BodyLbl.Text = PContent
                     end
                     local newCH, newTH = MeasureHeight(PTitle, PContent)
                     ContentLabel.Size = UDim2.new(1, -24, 0, newCH)
                     Card.Size = UDim2.new(1, 0, 0, newTH)
+                    local nCH, nTH = Measure(PTitle, PContent)
+                    BodyLbl.Size = UDim2.new(1, -20, 0, nCH)
+                    Row.Size = UDim2.new(1, 0, 0, nTH)
                 end
                 function ParaObj:SetTitle(t) self:Set({ Title = t, Content = PContent }) end
                 function ParaObj:SetContent(c) self:Set({ Title = PTitle, Content = c }) end
@@ -2500,6 +3242,8 @@ function Speed_Library:CreateWindow(Config)
                 SepConfig = SepConfig or {}
                 local STitle = SepConfig[1] or SepConfig.Title or ""
                 Section.ItemCount = Section.ItemCount + 1
+                local Row = MakeRow(22, "SeparatorRow", false)
+                Row.BackgroundColor3 = Theme.SectionHeadBg
 
                 local Sep = Custom:Create("Frame", {
                     BackgroundTransparency = 1,
@@ -2512,11 +3256,17 @@ function Speed_Library:CreateWindow(Config)
                     Text = string.upper(STitle),
                     TextColor3 = Theme.AccentSoft,
                     TextSize = 10,
+                    TextColor3 = Theme.TextMuted,
+                    TextSize = 9,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 4, 0, 2),
                     Size = UDim2.new(1, -8, 1, -2),
                 }, Sep)
+                    Position = UDim2.new(0, 10, 0, 0),
+                    Size = UDim2.new(1, -20, 1, 0),
+                    ZIndex = 4,
+                }, Row)
 
                 return {
                     Set = function(_, cfg)
@@ -2525,6 +3275,8 @@ function Speed_Library:CreateWindow(Config)
                         elseif type(cfg) == "string" then
                             lbl.Text = string.upper(cfg)
                         end
+                        if type(cfg) == "table" then lbl.Text = string.upper(cfg[1] or cfg.Title or "")
+                        elseif type(cfg) == "string" then lbl.Text = string.upper(cfg) end
                     end
                 }
             end
@@ -2549,6 +3301,7 @@ function Speed_Library:CreateWindow(Config)
                 local InpTitle = InpConfig[1] or InpConfig.Title or "Input"
                 local InpDefault = InpConfig[3] or InpConfig.Default or ""
                 local Placeholder = InpConfig[4] or InpConfig.Placeholder or "Type here..."
+                local Placeholder = InpConfig[4] or InpConfig.Placeholder or "Enter..."
                 local Callback = InpConfig[5] or InpConfig.Callback or function() end
 
                 Section.ItemCount = Section.ItemCount + 1
@@ -2563,26 +3316,35 @@ function Speed_Library:CreateWindow(Config)
                     Name = "InputCard",
                 })
                 RegisterSearch(InpTitle, InpCard)
+                local Row = MakeRow(34, "InputRow", false)
+                RegisterSearch(InpTitle, Row)
 
                 Custom:Create("TextLabel", {
                     Font = Enum.Font.GothamMedium,
+                    Font = Enum.Font.Gotham,
                     Text = InpTitle,
                     TextColor3 = Theme.TextPrimary,
                     TextSize = 12,
+                    TextSize = 11,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 12, 0, 0),
                     Size = UDim2.new(0.5, -8, 1, 0),
+                    Position = UDim2.new(0, 10, 0, 0),
+                    Size = UDim2.new(0.5, -10, 1, 0),
                     ZIndex = 4,
                 }, InpCard)
+                }, Row)
 
                 local BoxHolder = Custom:Create("Frame", {
+                local Box = Custom:Create("Frame", {
                     BackgroundColor3 = Theme.InputBg,
                     BorderSizePixel = 0,
                     AnchorPoint = Vector2.new(1, 0.5),
                     Position = UDim2.new(1, -10, 0.5, 0),
                     Size = UDim2.fromOffset(122, 24),
+                    Size = UDim2.fromOffset(108, 22),
                     ZIndex = 5,
                 }, InpCard)
                 Custom:Create("UICorner", { CornerRadius = UDim.new(0, 6) }, BoxHolder)
@@ -2591,6 +3353,9 @@ function Speed_Library:CreateWindow(Config)
                     Thickness = 1,
                     ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
                 }, BoxHolder)
+                }, Row)
+                Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, Box)
+                local Stroke = Custom:Create("UIStroke", { Color = Theme.BorderSubtle, Thickness = 1 }, Box)
 
                 local TextBox = Custom:Create("TextBox", {
                     Font = Enum.Font.Gotham,
@@ -2599,17 +3364,23 @@ function Speed_Library:CreateWindow(Config)
                     Text = tostring(InpDefault),
                     TextColor3 = Theme.TextPrimary,
                     TextSize = 11,
+                    TextSize = 10,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 8, 0, 0),
                     Size = UDim2.new(1, -16, 1, 0),
+                    Position = UDim2.new(0, 7, 0, 0),
+                    Size = UDim2.new(1, -14, 1, 0),
                     ClearTextOnFocus = false,
                     ZIndex = 6,
                 }, BoxHolder)
+                }, Box)
 
                 TextBox.Focused:Connect(function() BoxStroke.Color = Theme.Accent end)
+                TextBox.Focused:Connect(function() Stroke.Color = Theme.BorderFocus end)
                 TextBox.FocusLost:Connect(function()
                     BoxStroke.Color = Theme.BorderDefault
+                    Stroke.Color = Theme.BorderSubtle
                     pcall(Callback, TextBox.Text)
                 end)
 
@@ -2644,19 +3415,25 @@ function Speed_Library:CreateWindow(Config)
                     Name = "KeyCard",
                 })
                 RegisterSearch(KeyTitle, KeyCard)
+                local Row = MakeRow(34, "KeyRow", false)
+                RegisterSearch(KeyTitle, Row)
 
                 Custom:Create("TextLabel", {
                     Font = Enum.Font.GothamMedium,
+                    Font = Enum.Font.Gotham,
                     Text = KeyTitle,
                     TextColor3 = Theme.TextPrimary,
                     TextSize = 12,
+                    TextSize = 11,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     TextTruncate = Enum.TextTruncate.AtEnd,
                     BackgroundTransparency = 1,
                     Position = UDim2.new(0, 12, 0, 0),
+                    Position = UDim2.new(0, 10, 0, 0),
                     Size = UDim2.new(0.55, 0, 1, 0),
                     ZIndex = 4,
                 }, KeyCard)
+                }, Row)
 
                 local BindBtn = Custom:Create("TextButton", {
                     AutoButtonColor = false,
@@ -2666,9 +3443,13 @@ function Speed_Library:CreateWindow(Config)
                     Position = UDim2.new(1, -10, 0.5, 0),
                     Size = UDim2.fromOffset(88, 24),
                     Font = Enum.Font.GothamBold,
+                    Size = UDim2.fromOffset(78, 22),
+                    Font = Enum.Font.GothamMedium,
                     Text = (typeof(KeyDefault) == "EnumItem" and KeyDefault.Name) or tostring(KeyDefault),
                     TextColor3 = Theme.Ice,
                     TextSize = 11,
+                    TextColor3 = Theme.TextPrimary,
+                    TextSize = 10,
                     ZIndex = 5,
                 }, KeyCard)
                 Custom:Create("UICorner", { CornerRadius = UDim.new(0, 6) }, BindBtn)
@@ -2677,6 +3458,9 @@ function Speed_Library:CreateWindow(Config)
                     Thickness = 1,
                     ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
                 }, BindBtn)
+                }, Row)
+                Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, BindBtn)
+                local Stroke = Custom:Create("UIStroke", { Color = Theme.BorderSubtle, Thickness = 1 }, BindBtn)
 
                 local currentKey = KeyDefault
                 local listening = false
@@ -2687,6 +3471,7 @@ function Speed_Library:CreateWindow(Config)
                     listening = true
                     BindBtn.Text = "..."
                     BindStroke.Color = Theme.Accent
+                    Stroke.Color = Theme.Accent
                     local conn
                     conn = UserInputService.InputBegan:Connect(function(input)
                         if input.UserInputType == Enum.UserInputType.Keyboard then
@@ -2694,6 +3479,7 @@ function Speed_Library:CreateWindow(Config)
                             KeyObj.Value = currentKey
                             BindBtn.Text = currentKey.Name
                             BindStroke.Color = Theme.BorderDefault
+                            Stroke.Color = Theme.BorderSubtle
                             listening = false
                             conn:Disconnect()
                             pcall(Callback, currentKey)
@@ -2724,11 +3510,13 @@ function Speed_Library:CreateWindow(Config)
         function GroupObj:CreateTab(SubTabConfig)
             return Tabs:CreateTab(SubTabConfig)
         end
+        function GroupObj:CreateTab(SubTabConfig) return Tabs:CreateTab(SubTabConfig) end
         return GroupObj
     end
 
     function Tabs:SetVisible(vis) SetWindowVisible(vis) end
     function Tabs:Toggle() SetWindowVisible(not DropShadowHolder.Visible) end
+    function Tabs:Toggle() SetWindowVisible(not WindowHolder.Visible) end
 
     Speed_Library.ActiveWindow = Tabs
 
@@ -2737,6 +3525,7 @@ function Speed_Library:CreateWindow(Config)
         rogConfig.OnLaunch = rogConfig.OnLaunch or function()
             Tabs:SetVisible(true)
         end
+        rogConfig.OnLaunch = rogConfig.OnLaunch or function() Tabs:SetVisible(true) end
         return Speed_Library:CreateROGLauncher(rogConfig)
     end
     Tabs.OpenShieldLauncher = Tabs.OpenROGLauncher
@@ -2746,15 +3535,19 @@ end
 
 -- ============================================================================
 -- LIGHTWEIGHT OBSIDIAN LAUNCHER MODAL (100% API Compatible, Zero Lag)
+-- MINIMAL LAUNCHER MODAL (Zero Logo, Sharp Matte Graphite)
 -- ============================================================================
 function Speed_Library:CreateROGLauncher(Config)
     Config = Config or {}
     local Title = Config.Title or "Shield Studio Launcher"
+    local Title = Config.Title or "Shield Launcher"
     local OnLaunch = Config.OnLaunch or function() end
     local OnClose = Config.OnClose or function() end
     local Games = Config.Games or {
         { Name = "Fisch", Description = "Obsidian Studio Dashboard Profile", Accent = Theme.Ice, PlaceIds = { 16732694052 } },
         { Name = "Universal", Description = "Standard Dashboard Profile", Accent = Theme.Accent, PlaceIds = {} },
+        { Name = "Fisch", Description = "Default Profile", PlaceIds = { 16732694052 } },
+        { Name = "Universal", Description = "Standard Profile", PlaceIds = {} },
     }
 
     local selected = Games[1]
@@ -2781,10 +3574,13 @@ function Speed_Library:CreateROGLauncher(Config)
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.5, 0),
         Size = UDim2.fromOffset(380, 172),
+        Size = UDim2.fromOffset(340, 152),
         ZIndex = 10,
     }, Gui)
     Custom:Create("UICorner", { CornerRadius = UDim.new(0, 12) }, Card)
     Custom:Create("UIStroke", { Color = Theme.BorderDefault, Thickness = 1 }, Card)
+    Custom:Create("UICorner", { CornerRadius = UDim.new(0, 4) }, Card)
+    Custom:Create("UIStroke", { Color = Theme.BorderSubtle, Thickness = 1 }, Card)
     MakeDraggable(Card, Card)
 
     Custom:Create("TextLabel", {
@@ -2792,22 +3588,29 @@ function Speed_Library:CreateROGLauncher(Config)
         Text = Title,
         TextColor3 = Theme.TextPrimary,
         TextSize = 14,
+        TextSize = 13,
         TextXAlignment = Enum.TextXAlignment.Left,
         BackgroundTransparency = 1,
         Position = UDim2.new(0, 18, 0, 16),
         Size = UDim2.new(1, -60, 0, 18),
+        Position = UDim2.new(0, 16, 0, 14),
+        Size = UDim2.new(1, -50, 0, 16),
         ZIndex = 11,
     }, Card)
 
     Custom:Create("TextLabel", {
         Font = Enum.Font.Gotham,
         Text = "Profile Ready: " .. tostring(selected and selected.Name or "Default"),
+        Text = "Profile: " .. tostring(selected and selected.Name or "Default"),
         TextColor3 = Theme.TextSecondary,
         TextSize = 12,
+        TextSize = 11,
         TextXAlignment = Enum.TextXAlignment.Left,
         BackgroundTransparency = 1,
         Position = UDim2.new(0, 18, 0, 42),
         Size = UDim2.new(1, -36, 0, 16),
+        Position = UDim2.new(0, 16, 0, 38),
+        Size = UDim2.new(1, -32, 0, 16),
         ZIndex = 11,
     }, Card)
 
@@ -2817,25 +3620,37 @@ function Speed_Library:CreateROGLauncher(Config)
         BorderSizePixel = 0,
         Position = UDim2.new(0, 18, 1, -50),
         Size = UDim2.new(1, -36, 0, 34),
+        Position = UDim2.new(0, 16, 1, -44),
+        Size = UDim2.new(1, -32, 0, 30),
         Font = Enum.Font.GothamBold,
         Text = "Open Dashboard",
         TextColor3 = Color3.new(1, 1, 1),
         TextSize = 12,
+        Text = "Open Menu",
+        TextColor3 = Theme.AccentTextInv,
+        TextSize = 11,
         ZIndex = 11,
     }, Card)
     Custom:Create("UICorner", { CornerRadius = UDim.new(0, 8) }, LaunchBtn)
+    Custom:Create("UICorner", { CornerRadius = UDim.new(0, 3) }, LaunchBtn)
 
     local CloseBtn = Custom:Create("TextButton", {
         AutoButtonColor = false,
         BackgroundColor3 = Theme.SurfaceBg,
         BorderSizePixel = 0,
+        BackgroundTransparency = 1,
         AnchorPoint = Vector2.new(1, 0),
         Position = UDim2.new(1, -14, 0, 14),
         Size = UDim2.fromOffset(24, 24),
         Font = Enum.Font.GothamBold,
         Text = "X",
+        Position = UDim2.new(1, -10, 0, 10),
+        Size = UDim2.fromOffset(22, 22),
+        Font = Enum.Font.GothamMedium,
+        Text = "x",
         TextColor3 = Theme.TextSecondary,
         TextSize = 11,
+        TextSize = 12,
         ZIndex = 12,
     }, Card)
     Custom:Create("UICorner", { CornerRadius = UDim.new(0, 6) }, CloseBtn)
@@ -2862,6 +3677,7 @@ function Speed_Library:CreateROGLauncher(Config)
         Close = function()
             if Gui and Gui.Parent then Gui:Destroy() end
         end,
+        Close = function() if Gui and Gui.Parent then Gui:Destroy() end end,
     }
 end
 
