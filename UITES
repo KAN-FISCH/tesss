@@ -345,13 +345,13 @@ pcall(function()
     elseif readfile and isfile and isfile("NewFish5_Source/ShielD_UILib.lua") then
         Speed_Library = loadstring(readfile("NewFish5_Source/ShielD_UILib.lua"))()
     elseif game and game.HttpGet then
-        Speed_Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/KAN-FISCH/Fisch/refs/heads/main/cukimaier235"))()
+        Speed_Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/KAN-FISCH/tesss/refs/heads/main/tess222222228"))()
     end
 end)
 if not Speed_Library then
     pcall(function()
         if game and game.HttpGet then
-            Speed_Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/KAN-FISCH/Fisch/refs/heads/main/cukimaier235"))()
+            Speed_Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/KAN-FISCH/tesss/refs/heads/main/tess222222228"))()
         end
     end)
 end
@@ -1980,8 +1980,8 @@ local function setupGUI()
         Options = finalOptions,
         Default = _G.__var.SnapMutations or {},
         Callback = function(v)
-            _G.__var.SnapMutations = v
             if _G.ClearSnapCache then _G.ClearSnapCache() end
+            _G.__var.SnapMutations = v
         end
     })
     MainSection:AddToggle({
@@ -2304,7 +2304,7 @@ local function setupGUI()
         end
     })
     _regToggle(_sInterval, "AutoSellInterval", function(v) _G.Config.AutoSellInterval = v end)
-    local _defaultVar = {
+    getgenv().__var = {
         reelConnection = nil,
         autoReelEnabled = true,
         perfectCatchEnabled = 0,
@@ -2324,13 +2324,7 @@ local function setupGUI()
         Notif5Counter = 0,
         lastSkipTime = os.time()
     }
-    _G.__var = _G.__var or {}
-    for k, v in pairs(_defaultVar) do
-        if _G.__var[k] == nil then
-            _G.__var[k] = v
-        end
-    end
-    getgenv().__var = _G.__var
+    _G.__var = getgenv().__var
     getgenv().configFolder = "ExclusiveConfigs/"
     getgenv().currentConfigFile = "Default"
     getgenv().savedConfigsList = {}
@@ -2405,8 +2399,6 @@ local function setupGUI()
                         getgenv().__var[key] = value
                     end
                 end
-                _G.__var = getgenv().__var
-                if _G.ClearSnapCache then _G.ClearSnapCache() end
                 getgenv().currentConfigFile = configName
                 getgenv().lastSaveTime = os.time()
                 task.defer(function()
@@ -2659,12 +2651,9 @@ local function setupGUI()
             end)
         end
         if InitExclusive then
-            local okEx, errEx = pcall(function()
+            pcall(function()
                 InitExclusive(ExclusiveSection, AutoMineSection, AutoSaveSection, EspCharacterSection, EspEventSection, nil)
             end)
-            if not okEx then
-                warn("[NewFish5] InitExclusive error: " .. tostring(errEx))
-            end
         end
         if InitShop then
             pcall(function()
