@@ -32,39 +32,38 @@ local function GetGuiParent()
 end
 
 -- ============================================================================
--- PRO ENGINE / DEAR IMGUI & BLENDER COLOR SYSTEM — DARK PURPLE EDITION
--- Matte Deep Aubergine-Charcoal + Royal Dark Violet (Zero Neon, Zero Gradients)
+-- PRO ENGINE / DEAR IMGUI & BLENDER COLOR SYSTEM (ZERO NEON, ZERO GRADIENTS)
 -- ============================================================================
 local Theme = {
-    WindowBg      = Color3.fromRGB(26, 23, 33),   -- #1A1721 Matte Deep Aubergine Charcoal
-    TitleBg       = Color3.fromRGB(19, 17, 26),   -- #13111A Deep Violet-Obsidian Titlebar
-    SidebarBg     = Color3.fromRGB(22, 19, 29),   -- #16131D Left Navigation Rail
-    SectionBg     = Color3.fromRGB(34, 30, 44),   -- #221E2C CollapsingHeader Bar
-    SectionHover  = Color3.fromRGB(43, 38, 56),   -- #2B2638 Header Hover
+    WindowBg      = Color3.fromRGB(29, 29, 31),   -- #1D1D1F Neutral Workstation Charcoal
+    TitleBg       = Color3.fromRGB(22, 22, 24),   -- #161618 Titlebar & Toolstrip
+    SidebarBg     = Color3.fromRGB(24, 24, 26),   -- #18181A Left Navigation Rail
+    SectionBg     = Color3.fromRGB(36, 36, 39),   -- #242427 CollapsingHeader Bar
+    SectionHover  = Color3.fromRGB(44, 44, 48),   -- #2C2C30 Header Hover
 
-    RowBg         = Color3.fromRGB(26, 23, 33),   -- #1A1721 Flat Row
-    RowHover      = Color3.fromRGB(35, 31, 46),   -- #231F2E Row Hover
-    WellBg        = Color3.fromRGB(17, 15, 23),   -- #110F17 Recessed Input / Checkbox / Slider Well
-    WellHover     = Color3.fromRGB(24, 21, 32),   -- #181520 Recessed Hover
-    ButtonBg      = Color3.fromRGB(40, 35, 52),   -- #282334 Flat ImGui Button
-    ButtonHover   = Color3.fromRGB(52, 46, 68),   -- #342E44 Button Hover
-    ButtonPress   = Color3.fromRGB(110, 75, 168), -- #6E4BA8 Active Press
+    RowBg         = Color3.fromRGB(29, 29, 31),   -- #1D1D1F Flat Row
+    RowHover      = Color3.fromRGB(37, 37, 41),   -- #252529 Row Hover
+    WellBg        = Color3.fromRGB(20, 20, 22),   -- #141416 Recessed Input / Checkbox / Slider Well
+    WellHover     = Color3.fromRGB(26, 26, 30),   -- #1A1A1E Recessed Hover
+    ButtonBg      = Color3.fromRGB(43, 43, 48),   -- #2B2B30 Flat ImGui Button
+    ButtonHover   = Color3.fromRGB(54, 54, 60),   -- #36363C Button Hover
+    ButtonPress   = Color3.fromRGB(71, 114, 179), -- #4772B3 Active Press
 
-    BorderOuter   = Color3.fromRGB(59, 52, 77),   -- #3B344D Crisp Outer Frame
-    BorderSubtle  = Color3.fromRGB(43, 37, 56),   -- #2B2538 Structural Dividers
-    BorderWell    = Color3.fromRGB(53, 46, 70),   -- #352E46 Widget Border
-    BorderHover   = Color3.fromRGB(82, 71, 107),  -- #52476B Widget Hover Border
+    BorderOuter   = Color3.fromRGB(58, 58, 64),   -- #3A3A40 Crisp Outer Frame
+    BorderSubtle  = Color3.fromRGB(44, 44, 49),   -- #2C2C31 Structural Dividers
+    BorderWell    = Color3.fromRGB(54, 54, 60),   -- #36363C Widget Border
+    BorderHover   = Color3.fromRGB(78, 78, 88),   -- #4E4E58 Widget Hover Border
 
-    Accent        = Color3.fromRGB(110, 75, 168), -- #6E4BA8 Refined Matte Dark Purple
-    AccentHover   = Color3.fromRGB(131, 93, 194), -- #835DC2 Dark Purple Hover
-    AccentRowBg   = Color3.fromRGB(42, 34, 61),   -- #2A223D Selected Tab / Option Row
-    Danger        = Color3.fromRGB(164, 54, 68),  -- #A43644 Muted Engine Crimson
-    DangerHover   = Color3.fromRGB(192, 66, 82),
-    StatusOk      = Color3.fromRGB(92, 168, 120), -- #5CA878 Muted Telemetry Green
+    Accent        = Color3.fromRGB(71, 114, 179), -- #4772B3 Authentic Blender / ImGui Steel Blue
+    AccentHover   = Color3.fromRGB(88, 134, 202), -- #5886CA Steel Blue Hover
+    AccentRowBg   = Color3.fromRGB(40, 52, 70),   -- #283446 Selected Tab / Option Row
+    Danger        = Color3.fromRGB(168, 56, 56),  -- #A83838 Muted Engine Red (Close / Unload)
+    DangerHover   = Color3.fromRGB(196, 68, 68),
+    StatusOk      = Color3.fromRGB(92, 168, 112), -- #5CA870 Muted Telemetry Green
 
-    TextPrimary   = Color3.fromRGB(234, 230, 242),-- #EAE6F2 Crisp Warm-White Label
-    TextSecondary = Color3.fromRGB(169, 161, 186),-- #A9A1BA Muted Lavender-Slate Label
-    TextMuted     = Color3.fromRGB(114, 106, 132),-- #726A84 Placeholder / Index
+    TextPrimary   = Color3.fromRGB(230, 230, 234),-- #E6E6EA Crisp Primary Label
+    TextSecondary = Color3.fromRGB(162, 162, 170),-- #A2A2AA Secondary Label
+    TextMuted     = Color3.fromRGB(112, 112, 120),-- #707078 Placeholder / Index
     TextWhite     = Color3.fromRGB(255, 255, 255),
 }
 
